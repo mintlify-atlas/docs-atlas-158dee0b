@@ -1,0 +1,217 @@
+---
+title: "Render queue"
+description: "Exporting stabilized video with the render queue"
+---
+
+The render queue lets you batch-export multiple clips with their own settings. You can add jobs while others are rendering, reorder them, and configure the number of parallel renders.
+
+---
+
+## Adding files to the queue
+
+Press `Ctrl+Q` or click **Add to render queue** to enqueue the current project. Each job in the queue stores:
+
+- The input video file path
+- All stabilization settings at the time of queuing
+- All export settings
+- The current trim ranges
+- Keyframe data
+
+You can also drag-and-drop video files directly onto the render queue panel.
+
+To reopen a queued job for editing, click its row. Changes you make update the queued job without creating a duplicate. Press `Ctrl+Shift+D` / `Ctrl+Shift+A` to step forward/backward through queued jobs.
+
+---
+
+## Output settings
+
+### Codec
+
+Gyroflow supports the following output formats:
+
+| Codec | Extension | GPU accelerated | Audio |
+|-------|-----------|-----------------|-------|
+| H.264/AVC | `.mp4` | Yes | Yes |
+| H.265/HEVC | `.mp4` | Yes | Yes |
+| ProRes | `.mov` | Yes (Apple Silicon) | Yes |
+| DNxHD | `.mov` | No | Yes |
+| CineForm | `.mov` | No | Yes |
+| EXR Sequence | `_%05d.exr` | No | No |
+| PNG Sequence | `_%05d.png` | No | No |
+| AV1 | `.mp4` | Hardware where available | Yes |
+
+ProRes variants: Proxy, LT, Standard, HQ, 4444, 4444XQ. Default: ProRes HQ.
+
+DNxHD variants: DNxHR LB, DNxHR SQ, DNxHR HQ (default), DNxHR HQX, DNxHR 444.
+
+PNG Sequence variants: 8-bit, 16-bit.
+
+<Note>
+Gyroflow can process 10-bit video and output up to 16-bit for standard codecs and 32-bit float for OpenEXR, working directly on YUV data to maintain maximum color quality. When you load a 10-bit video, Gyroflow automatically switches the default codec from H.264 to H.265.
+</Note>
+
+### Bitrate
+
+Available for H.264/AVC, H.265/HEVC, and AV1. Specified in Mbps. The default matches the source bitrate. GPU encoders typically need a higher bitrate than software encoders to achieve the same perceptual quality.
+
+### GPU encoding
+
+**Use GPU encoding** is enabled by default when the selected codec supports it. GPU encoders are significantly faster but may produce slightly lower quality at the same bitrate compared to software encoders. Uncheck this for maximum quality, at the cost of slower encoding speed.
+
+<Warning>
+GPU encoding is not available when the source video uses a 10-bit pixel format with H.264/AVC. Gyroflow disables the GPU toggle automatically in that case.
+</Warning>
+
+### Output size
+
+Enter the output width and height manually, or use the preset menu (gear icon next to the size fields) to choose from common resolutions like 4K, 1080p, 720p. The lock icon preserves the aspect ratio when you change one dimension.
+
+---
+
+## Audio settings
+
+| Setting | Description |
+|---------|-------------|
+| **Export audio** | Include audio in the output. Automatically disabled when video speed (`VideoSpeed`) is not 1.0 or when keyframed. |
+| **Audio codec** | `AAC`, `PCM (s16le)`, `PCM (s16be)`, `PCM (s24le)`, or `PCM (s24be)`. Default: AAC. |
+
+---
+
+## Output path and suffix
+
+The output filename is formed by appending a suffix (default `_stabilized`) to the source filename. You can change the suffix or specify a full custom filename and folder.
+
+Absolute and relative output folders are both supported. A relative folder path is resolved against the folder that contains the source video file.
+
+---
+
+## Advanced export options
+
+<AccordionGroup>
+  <Accordion title="Custom encoder options">
+    Pass arbitrary FFmpeg encoder flags, formatted as `-key value` pairs. For example: `-preset slow -crf 18`. Click the info button next to the field to see all options supported by the currently selected encoder.
+  </Accordion>
+  <Accordion title="Keyframe distance">
+    The maximum distance in seconds between forced I-frames (keyframes) in the output. Default: 1 s. Longer distances give slightly smaller files but make scrubbing less responsive. Shorter distances make random-access editing easier.
+  </Accordion>
+  <Accordion title="Pixel format">
+    Override the output pixel format. Leave empty to match the source. Common values: `yuv420p` (8-bit, wide compatibility), `yuv420p10le` (10-bit), `yuv444p10le` (10-bit 4:4:4).
+  </Accordion>
+  <Accordion title="Preserve other tracks">
+    When enabled, Gyroflow copies all non-video, non-audio tracks from the source file (e.g., data tracks, subtitle tracks) into the output. This requires the output to use the `.mov` container and disables trim range export.
+  </Accordion>
+  <Accordion title="Pad with black frames">
+    When enabled, frames outside the trim range are replaced with black frames and the output file has the same total duration as the source. This is useful if downstream software expects a fixed-duration file.
+  </Accordion>
+  <Accordion title="Export trim ranges as separate videos">
+    When enabled, each trim range is exported as a separate output file instead of a single concatenated output. Each file is named with a sequential suffix.
+  </Accordion>
+  <Accordion title="Metadata comment">
+    A comment string embedded in the output file's metadata. The source filename is automatically prepended.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Interpolation methods
+
+The pixel interpolation algorithm used when remapping the video frame. Higher quality modes are slightly slower.
+
+| Method | Description |
+|--------|-------------|
+| Bilinear | Fast, smooth but can look slightly soft |
+| Bicubic | Sharper than bilinear with good quality |
+| Lanczos4 | High-quality sinc-based interpolation, default |
+| EWA: RobidouxSharp | Elliptical Weighted Average, sharp variant |
+| EWA: Robidoux | Balanced EWA interpolation |
+| EWA: Mitchell | EWA with Mitchell filter |
+| EWA: Catmull-Rom | EWA with Catmull-Rom filter, very sharp |
+
+---
+
+## Export project file
+
+Instead of rendering a video, Gyroflow can export the project data. Use the `--export-project` CLI flag or the equivalent option. The types are:
+
+| Type | Description |
+|------|-------------|
+| 1 | Standard `.gyroflow` project file (no embedded data) |
+| 2 | Project file with raw gyro data embedded |
+| 3 | Project file with processed/smoothed gyro data embedded |
+| 4 | Both the video and a project file side by side |
+
+---
+
+## Export metadata
+
+Instead of rendering, export metadata as a JSON file. Types:
+
+| Type | Description |
+|------|-------------|
+| 1 | Full metadata — everything Gyroflow knows about the clip |
+| 2 | Parsed metadata — cleaned-up subset |
+| 3 | Camera data — per-frame gyro/accel/quaternion/euler angles for both original and stabilized orientation, plus zooming data |
+
+When exporting type 3, you can specify which fields to include using the `--export-metadata-fields` option.
+
+---
+
+## Export STmap
+
+Exports the stabilization warp as an STmap (UV texture map). Useful for applying the stabilization in compositing software without re-encoding the video.
+
+| Type | Description |
+|------|-------------|
+| 1 | Single representative frame |
+| 2 | All frames |
+
+---
+
+## When done
+
+After the render queue finishes, Gyroflow can automatically:
+
+| Option | CLI value |
+|--------|-----------|
+| Do nothing | 0 (default) |
+| Shut down | 1 |
+| Reboot | 2 |
+| Sleep | 3 |
+| Hibernate | 4 |
+| Log out | 5 |
+
+Set this in the render queue panel or with the `--when-done` CLI flag.
+
+---
+
+## Parallel renders
+
+The **Parallel renders** setting (CLI: `-j N`) controls how many jobs run simultaneously. Default is 1. Increasing this can speed up batch jobs on systems with excess CPU cores, but note that each job already uses multiple threads internally, so the benefit diminishes quickly.
+
+---
+
+## CLI usage
+
+Gyroflow can run entirely from the command line without opening the GUI:
+
+```bash
+gyroflow input.mp4 -p '{"codec": "H.265/HEVC", "bitrate": 150, "use_gpu": true, "audio": true}'
+```
+
+Key CLI flags:
+
+| Flag | Description |
+|------|-------------|
+| `-p` | Output parameters as JSON |
+| `-t` | Output filename suffix (default: `_stabilized`) |
+| `-s` | Synchronization parameters as JSON |
+| `-f` | Overwrite output if it already exists |
+| `-j N` | Number of parallel renders |
+| `-d N` | When done action (0–5) |
+| `--preset` | Path to a preset file or inline JSON |
+| `--export-project N` | Export project instead of rendering |
+| `--export-metadata type:path` | Export metadata |
+| `--export-stmap type:folder` | Export STmap |
+| `--gyro-file` | Path to an external gyro file |
+| `--watch folder` | Watch a folder and process new files automatically |
+| `--open file` | Open a file in the GUI |

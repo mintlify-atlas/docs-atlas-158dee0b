@@ -1,0 +1,185 @@
+---
+title: "Lens calibration"
+description: "Creating and using lens profiles for accurate undistortion"
+---
+
+A lens profile tells Gyroflow the precise optical distortion characteristics of your camera-lens combination. Without it, stabilization still works (using a generic model), but distortion correction, FOV calculations, and sync accuracy all improve significantly with a proper profile.
+
+---
+
+## Using existing profiles
+
+Gyroflow ships with built-in official profiles for GoPro Hero 6–13, Sony, DJI, Insta360, RunCam Thumb series, and others. The database is updated automatically.
+
+When you open a video file, Gyroflow reads the camera identifier from the metadata and attempts to auto-load the matching profile. The **Lens profile** panel on the right shows the loaded profile name and calibration dimensions.
+
+You can also search the database manually by typing in the search field in the Lens profile panel. Filter by camera brand, model, lens, or camera setting (resolution, frame rate, field-of-view mode).
+
+<Note>
+If no matching profile exists for your camera, you can create one using the Calibration workflow below and optionally submit it to the community database.
+</Note>
+
+---
+
+## What a lens profile contains
+
+Lens profiles are stored as JSON files. The `LensProfile` struct in `src/core/lens_profile.rs` defines the fields:
+
+| Field | Description |
+|-------|-------------|
+| `camera_brand`, `camera_model` | Camera make and model (e.g., "GoPro", "HERO 11 Black") |
+| `lens_model` | Lens or mode identifier (e.g., "SuperView", "Linear", "Wide") |
+| `camera_setting` | Resolution and frame rate (e.g., "4K 60fps") |
+| `calib_dimension` | Width and height of the frame used during calibration |
+| `orig_dimension` | Original sensor dimensions |
+| `output_dimension` | Default output size suggested for this profile |
+| `fps` | Frame rate the profile was captured at |
+| `fisheye_params.camera_matrix` | 3×3 intrinsic camera matrix (focal lengths and principal point) |
+| `fisheye_params.distortion_coeffs` | Distortion coefficients for the model |
+| `fisheye_params.RMS_error` | Reprojection error from calibration (lower is better; aim for < 5, ideally < 1) |
+| `distortion_model` | Distortion model name (default: `opencv_fisheye`) |
+| `digital_lens` | Digital lens/stabilization mode used by the camera (e.g., `GoPro_SuperView`) |
+| `frame_readout_time` | Rolling shutter readout time in ms (if measured during calibration) |
+| `identifier` | String used to auto-match the profile to a video file |
+| `official` | Whether this profile is part of the official distribution |
+| `calibrated_by` | Name of the person who created the profile |
+| `date` | ISO date of calibration |
+
+---
+
+## Calibration process
+
+The calibration tool is built into Gyroflow. Access it from **Lens profile → Open calibration tool** (or from the menu bar under Lens profiles).
+
+<Steps>
+  <Step title="Print the calibration target">
+    Gyroflow provides a printable checkerboard pattern (`CalibrationTarget.qml`). Print it on stiff paper or cardboard, as large as possible. The default grid is 14 columns × 8 rows of squares.
+
+    Make sure the print has no perspective distortion — print from a flat surface, not from a screen.
+  </Step>
+  <Step title="Record calibration footage">
+    Mount your camera as you would for normal shooting (same lens mode, same field of view, same resolution and frame rate as the footage you intend to stabilize).
+
+    Record 30–60 seconds of footage with the checkerboard, moving the camera so the checkerboard appears:
+    - At the center and each corner of the frame
+    - At different distances from the camera
+    - At various tilt and rotation angles
+
+    The board should be clearly visible and sharp in each position. Avoid motion blur.
+  </Step>
+  <Step title="Load the calibration video">
+    Open the calibration video in the Calibrator window (separate from the main Gyroflow window). The Calibrator appears when you open the calibration tool.
+  </Step>
+  <Step title="Configure calibration settings">
+    In the Calibration panel:
+
+    | Setting | Description |
+    |---------|-------------|
+    | **Max calibration points** | Maximum number of checkerboard detections to use. Default: 15. More points improve accuracy but increase processing time. |
+    | **Analyze every n-th frame** | Skip frames to speed up detection. Default: 1 (analyze every frame). |
+    | **Iterations** | Number of random subsets to try when selecting the best calibration frames. More iterations find a better minimum RMS but take longer. |
+    | **Max sharpness** | Only use frames where the checkerboard sharpness score exceeds this threshold. Filters out blurry frames. |
+
+    Under the advanced section:
+    - **Rolling shutter correction** — enable and set `frame_readout_time` if the camera has a rolling shutter. The calibration will embed this in the profile.
+    - **Digital lens** — if the camera applies a digital wide/linear/SuperView mode internally, select it here so the calibration model accounts for it.
+    - **Asymmetrical** — enables an asymmetric distortion model. Rarely needed.
+  </Step>
+  <Step title="Run auto-calibrate">
+    Click **Auto calibrate**. Gyroflow scans the video for checkerboard positions, selects the best set of frames by running multiple random iterations, and computes the camera matrix and distortion coefficients.
+
+    The **RMS error** value shows the reprojection accuracy:
+
+    - **< 1** — excellent
+    - **1–5** — acceptable
+    - **> 5** — poor; try more diverse footage or higher quality print
+
+    The result appears in the calibration info table.
+  </Step>
+  <Step title="Fill in profile metadata">
+    Edit the fields in the info table:
+
+    - Camera brand and model
+    - Lens model (the specific mode or lens name)
+    - Camera setting (resolution, frame rate, and FOV mode)
+    - Calibrated by (your name or handle)
+    - Default output size (the resolution Gyroflow should suggest for this profile)
+  </Step>
+  <Step title="Export and save the profile">
+    Click **Export lens profile**. Save the `.json` file to your local lens profiles folder.
+
+    If you want to share your profile with the community, check **Upload to database** before saving. You will be asked to confirm that you agree to release the profile under the GPLv3 license. Official profiles are reviewed before inclusion in the built-in database.
+  </Step>
+</Steps>
+
+---
+
+## Profile auto-matching
+
+Gyroflow matches profiles to videos using the `identifier` field. When a video is loaded, Gyroflow reads the camera identifier from the metadata and looks for a profile whose `identifier` field matches. This is how profiles load automatically without any user action.
+
+If your custom profile is not auto-loading, verify that the `identifier` field in the JSON matches what Gyroflow reports in the Video information panel for your camera.
+
+---
+
+## Official vs. community profiles
+
+| | Official | Community |
+|--|----------|-----------|
+| Included by default | Yes | After review |
+| `official` field | `true` | Usually `false` |
+| Quality assurance | Reviewed by maintainers | Contributed by users |
+| Auto-updated | Yes | Yes (after merge) |
+
+You can mix official and community profiles. If two profiles match the same camera identifier, Gyroflow prefers the one with the lower RMS error.
+
+---
+
+## LensProfile JSON structure
+
+A minimal valid lens profile looks like this:
+
+```json
+{
+  "name": "GoPro HERO 11 Black 4K 60fps SuperView",
+  "camera_brand": "GoPro",
+  "camera_model": "HERO 11 Black",
+  "lens_model": "SuperView",
+  "camera_setting": "4K 60fps",
+  "calib_dimension": { "w": 3840, "h": 2160 },
+  "orig_dimension":  { "w": 3840, "h": 2160 },
+  "output_dimension": { "w": 3840, "h": 2160 },
+  "fps": 60.0,
+  "fisheye_params": {
+    "RMS_error": 0.42,
+    "camera_matrix": [
+      [1234.5, 0.0, 1920.0],
+      [0.0, 1234.5, 1080.0],
+      [0.0, 0.0, 1.0]
+    ],
+    "distortion_coeffs": [-0.12, 0.03, -0.008, 0.001]
+  },
+  "distortion_model": "opencv_fisheye",
+  "identifier": "GoPro HERO 11 Black",
+  "calibrated_by": "your-name",
+  "date": "2025-01-15",
+  "calibrator_version": "1.6.0",
+  "official": false
+}
+```
+
+<Warning>
+The `calib_dimension` must exactly match the resolution at which the calibration footage was recorded. Loading a profile calibrated at 1080p to stabilize 4K footage will produce incorrect results unless the camera matrix values are scaled accordingly (which Gyroflow does automatically when dimensions differ by a clean scaling factor).
+</Warning>
+
+---
+
+## Lens calibration and stabilization quality
+
+A well-calibrated lens profile improves Gyroflow in three ways:
+
+1. **Undistortion accuracy** — removes fisheye and barrel distortion before applying stabilization, so edge pixels are not stretched or warped in the output.
+2. **Sync accuracy** — the optical flow synchronization algorithm works on undistorted points, which requires a good lens model.
+3. **FOV calculation** — accurate intrinsics let Gyroflow compute the minimal crop correctly, which reduces unnecessary zoom-in.
+
+For more on how lens profiles interact with distortion models and underwater footage correction, see the `light_refraction_coefficient` parameter in [Stabilization settings](/using/stabilization-settings).

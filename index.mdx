@@ -1,97 +1,80 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Gyroflow Documentation"
+description: "GPU-accelerated video stabilization using gyroscope data from your camera"
 ---
 
-## Setting up
+Gyroflow is a free, open-source application that stabilizes your video footage using motion data recorded by your camera's gyroscope. It supports 30+ camera brands, runs on all major platforms, and integrates directly with professional video editors through native plugins.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Download and install Gyroflow on Windows, macOS, Linux, Android, or iOS.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Stabilize your first video in minutes with a step-by-step walkthrough.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Supported cameras" icon="camera" href="/cameras/supported-cameras">
+    Check if your GoPro, Sony, Insta360, DJI, or other camera is supported.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Video editor plugins" icon="film" href="/plugins/overview">
+    Use Gyroflow directly inside DaVinci Resolve, Premiere Pro, and Final Cut Pro.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## How it works
 
-Everything you need to create world-class documentation.
+Gyroflow reads the gyroscope telemetry embedded in your footage (or from an external log file), computes a smooth camera path, and applies a precise pixel-level warp to every frame — entirely on the GPU.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+<Steps>
+  <Step title="Load your video">
+    Open a video file. Gyroflow automatically detects embedded gyro data from supported cameras.
+  </Step>
+  <Step title="Synchronize gyro to video">
+    Gyroflow auto-synchronizes the gyro data to your video using optical flow analysis. Fine-tune the offset if needed.
+  </Step>
+  <Step title="Tune stabilization">
+    Adjust smoothness, field of view, horizon lock, and rolling shutter correction to your taste.
+  </Step>
+  <Step title="Export">
+    Render the stabilized video to H.264, H.265, ProRes, or other formats with full GPU acceleration.
+  </Step>
+</Steps>
 
-## Need inspiration?
+## Key features
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<CardGroup cols={2}>
+  <Card title="GPU-accelerated processing" icon="microchip">
+    All stabilization math and rendering runs on the GPU using OpenCL, Metal, DirectX, or Vulkan via wgpu.
+  </Card>
+  <Card title="Rolling shutter correction" icon="sliders">
+    Compensates for the rolling shutter distortion common in CMOS sensors.
+  </Card>
+  <Card title="Adaptive zoom" icon="magnifying-glass">
+    Dynamically crops the frame to keep the output border-free, with a configurable zoom limit.
+  </Card>
+  <Card title="Lens calibration" icon="bullseye">
+    Built-in calibration tool and an automatically updated database with profiles for 100+ lenses.
+  </Card>
+  <Card title="Keyframe support" icon="clock">
+    Animate stabilization parameters over time for complex shots.
+  </Card>
+  <Card title="CLI & batch processing" icon="terminal">
+    Automate rendering with the command-line interface, including folder watch mode.
+  </Card>
+</CardGroup>
+
+## Explore the docs
+
+<CardGroup cols={2}>
+  <Card title="Using Gyroflow" icon="display" href="/using/ui-overview">
+    Learn about every panel and setting in the Gyroflow UI.
+  </Card>
+  <Card title="Camera support" icon="video" href="/cameras/supported-cameras">
+    Full list of supported cameras and gyro sources.
+  </Card>
+  <Card title="Plugins & integrations" icon="puzzle-piece" href="/plugins/overview">
+    Bring non-destructive stabilization into your NLE workflow.
+  </Card>
+  <Card title="CLI reference" icon="terminal" href="/reference/cli">
+    Automate stabilization from the command line or scripts.
+  </Card>
+</CardGroup>

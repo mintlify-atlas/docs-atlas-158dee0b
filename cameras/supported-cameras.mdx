@@ -1,0 +1,141 @@
+---
+title: "Supported cameras"
+description: "Cameras and devices with built-in gyro data support"
+---
+
+Gyroflow reads gyroscope data recorded directly inside video files. The cameras and devices below all embed gyro telemetry that Gyroflow can parse automatically when you open the video.
+
+<Note>
+  If your camera does not record gyro data internally, you can still use Gyroflow with an external logger. See [External gyro sources](/cameras/external-gyro-sources).
+</Note>
+
+## Action cameras
+
+<AccordionGroup>
+  <Accordion title="GoPro">
+    GoPro HERO 5 and later cameras are supported. Gyroflow reads the embedded telemetry (GPMF stream) from `.mp4` files.
+
+    **Supported models:** HERO 5, HERO 6, HERO 7, HERO 8, HERO 9, HERO 10, HERO 11, HERO 12, HERO 13, and all variants (Black, Session).
+
+    <Tip>
+      Gyroflow supports footage captured with GoPro Hypersmooth enabled (HERO 8 and later). You can apply Gyroflow stabilization on top of already-stabilized GoPro video.
+    </Tip>
+
+    Built-in lens profiles are included for GoPro HERO 6 through HERO 13 at all standard resolutions and frame rates.
+  </Accordion>
+
+  <Accordion title="Insta360">
+    **Supported models:** OneR, OneRS, SMO 4k, Go, GO2, GO3, GO3S, GOUltra, Caddx Peanut, Ace, Ace Pro
+  </Accordion>
+
+  <Accordion title="DJI">
+    **Supported models:** Avata, Avata 2, O3/O4 Air Unit, Action 2, Action 4, Action 5, Action Nano, Neo, Neo2
+  </Accordion>
+
+  <Accordion title="RunCam">
+    RunCam CSV format is supported for the following cameras:
+
+    - RunCam 5 Orange
+    - iFlight GOCam GR
+    - RunCam Thumb
+    - Mobius Maxi 4K
+  </Accordion>
+
+  <Accordion title="XTU">
+    **Supported models:** S2Pro, S3Pro
+  </Accordion>
+
+  <Accordion title="Hawkeye">
+    Hawkeye Firefly X Lite CSV format is supported.
+  </Accordion>
+</AccordionGroup>
+
+## Cinema and mirrorless cameras
+
+<AccordionGroup>
+  <Accordion title="Sony">
+    Sony cameras embed rich metadata including gyro, IBIS, OIS, and EIS data. Gyroflow supports the full Sony metadata stream, which means you can keep IBIS enabled on the camera body and still apply Gyroflow stabilization on top — the application accounts for in-body stabilization automatically.
+
+    **Supported models:** a1, a7C, a7R V, a7 IV, a7S III, a9 II, a9 III, FX3, FX6, FX9, RX0 II, RX100 VII, ZV1, ZV-E10, ZV-E10 II, ZV-E1, a6700
+  </Accordion>
+
+  <Accordion title="Canon">
+    **Supported models:** C50, C80, C400, R6 Mk3, R5 Mk2
+
+    Supported file formats: `.mp4`, `.mov`, `.mxf`
+  </Accordion>
+
+  <Accordion title="Blackmagic">
+    Blackmagic RAW (`.braw`) files are supported.
+  </Accordion>
+
+  <Accordion title="RED">
+    RED RAW (`.r3d`) files are supported.
+
+    **Supported models:** V-Raptor, KOMODO
+  </Accordion>
+
+  <Accordion title="Freefly">
+    **Supported models:** Ember
+  </Accordion>
+</AccordionGroup>
+
+## Drone and FPV
+
+<AccordionGroup>
+  <Accordion title="Betaflight blackbox">
+    Betaflight flight controller blackbox logs are a popular choice for FPV stabilization. Load the blackbox log alongside your video file as an external gyro source.
+
+    **Supported file formats:** `.bfl`, `.bbl`, `.csv`
+  </Accordion>
+
+  <Accordion title="ArduPilot">
+    ArduPilot telemetry logs can be used as an external gyro source.
+
+    **Supported file formats:** `.bin`, `.log`
+  </Accordion>
+
+  <Accordion title="DJI Air Units">
+    DJI O3 and O4 Air Units are supported via the DJI gyro source (same as DJI action cameras above).
+  </Accordion>
+</AccordionGroup>
+
+## Mobile apps
+
+Use your phone as an external gyro logger by recording sensor data alongside your camera footage.
+
+<Tabs>
+  <Tab title="iOS">
+    | App | Notes |
+    |-----|-------|
+    | [Sensor Logger](https://apps.apple.com/us/app/sensor-logger/id1531582925) | Free, exports CSV compatible with Gyroflow |
+    | [G-Field Recorder](https://apps.apple.com/at/app/g-field-recorder/id1154585693) | Records gyro and accelerometer data |
+    | [Gyro](https://apps.apple.com/us/app/gyro-record-device-motion-data/id1161532981) | Simple gyro recording app |
+  </Tab>
+  <Tab title="Android">
+    | App | Notes |
+    |-----|-------|
+    | [Sensor Logger](https://play.google.com/store/apps/details?id=com.kelvin.sensorapp) | Free, widely used |
+    | [Sensor Record](https://play.google.com/store/apps/details?id=de.martingolpashin.sensor_record) | Records device motion data |
+    | [OpenCamera Sensors](https://github.com/MobileRoboticsSkoltech/OpenCamera-Sensors) | Open source; records gyro alongside video in OpenCamera |
+    | [MotionCam Pro](https://play.google.com/store/apps/details?id=com.motioncam.pro) | RAW video app with built-in gyro logging |
+  </Tab>
+</Tabs>
+
+## Other formats
+
+| Format | Details |
+|--------|---------|
+| [CAMM](https://developers.google.com/streetview/publish/camm-spec) | Camera Motion Metadata format used by 360 cameras and Street View devices |
+| WitMotion | WT901SDCL binary and `.txt` log files |
+| Vuze | VuzeXR 360 camera |
+| KanDao | Obsidian Pro, Qoocam EGO |
+| GCSV | Gyroflow's own standardized CSV log format — see [GCSV format](/cameras/gcsv-format) |
+
+## Requesting support for a new camera
+
+<Note>
+  If your camera records gyro data internally but is not listed here, open an issue on the [Gyroflow GitHub repository](https://github.com/gyroflow/gyroflow/issues) and the team will work on adding support. Include a sample clip with gyro data embedded.
+
+  If your camera does not have a built-in gyroscope, use an external logger instead — see [External gyro sources](/cameras/external-gyro-sources).
+</Note>

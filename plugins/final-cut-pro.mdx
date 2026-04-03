@@ -1,0 +1,78 @@
+---
+title: "Final Cut Pro plugin"
+description: "Using Gyroflow Toolbox for non-destructive stabilization in Final Cut Pro"
+---
+
+[Gyroflow Toolbox](https://gyroflowtoolbox.io) is a Final Cut Pro extension that brings Gyroflow's gyroscope-based stabilization into FCP's native workflow. It is built on the same `gyroflow_core` stabilization engine as the main app and applies stabilization non-destructively at export time.
+
+- **Plugin name:** Gyroflow Toolbox
+- **Website:** [gyroflowtoolbox.io](https://gyroflowtoolbox.io)
+- **Supported platform:** macOS only (Apple Silicon and Intel)
+- **Supported app:** Final Cut Pro
+
+<Note>
+  Gyroflow Toolbox is a separate application maintained by [Chris Hocking (latenitefilms)](https://github.com/latenitefilms) as a community contribution. It uses the Gyroflow core engine but is developed and distributed independently from the main Gyroflow project.
+</Note>
+
+## Installation
+
+<Steps>
+  <Step title="Install Gyroflow Toolbox">
+    Download Gyroflow Toolbox from the [Mac App Store](https://apps.apple.com/app/gyroflow-toolbox/id1667462138) or directly from [gyroflowtoolbox.io](https://gyroflowtoolbox.io). Open the downloaded app at least once to register the FCP extension.
+  </Step>
+  <Step title="Enable the extension in Final Cut Pro">
+    Open Final Cut Pro, go to **Final Cut Pro → Commands → Customize** (or check **Workflow Extensions** in the Window menu). Gyroflow Toolbox should appear in the list of available extensions once it has been opened.
+  </Step>
+</Steps>
+
+## Workflow
+
+<Steps>
+  <Step title="Record footage with gyro data">
+    Use a camera that records internal gyro data (GoPro, Sony, DJI, Insta360, etc.), or mount an external gyro logger. See [Supported cameras](/cameras/supported-cameras) for the full list.
+  </Step>
+  <Step title="Optionally pre-process in the Gyroflow app">
+    For advanced control over synchronization, lens calibration, or smoothing parameters, open your footage in the standalone Gyroflow app first. Tune all parameters and export a `.gyroflow` project file. This step is optional — Gyroflow Toolbox can also handle gyro processing on its own for supported cameras.
+  </Step>
+  <Step title="Import the original footage into Final Cut Pro">
+    Import your original, unstabilized video file into the FCP library as normal.
+  </Step>
+  <Step title="Apply the Gyroflow Toolbox effect">
+    Open the Gyroflow Toolbox extension from the Window menu (**Window → Extensions → Gyroflow Toolbox**). Select your clip in the timeline, then drag the Gyroflow Toolbox effect from the extension panel onto the clip, or apply it from the **Effects** browser.
+  </Step>
+  <Step title="Configure stabilization">
+    In the effect parameters (Inspector panel), either:
+
+    - **Load a `.gyroflow` project file** if you pre-processed in the Gyroflow app: click the import button and select your project file.
+    - **Let Gyroflow Toolbox process the gyro data directly** from the video: the extension reads the embedded gyro metadata and applies stabilization automatically for supported cameras.
+
+    Adjust smoothness, field of view, and other parameters directly in the FCP Inspector.
+  </Step>
+  <Step title="Export">
+    Export the project normally using **File → Share**. Stabilization is applied at export time with no intermediate file needed.
+  </Step>
+</Steps>
+
+## Key features
+
+- Non-destructive stabilization applied at FCP render/export time
+- Reads gyro data embedded in video files from GoPro, Sony, DJI, Insta360, and other supported cameras
+- Accepts `.gyroflow` project files for advanced stabilization pre-configured in the Gyroflow app
+- Rolling shutter correction
+- Lens distortion correction using Gyroflow's lens calibration profiles
+- Adaptive zoom to fill the frame after stabilization
+- Runs natively on Apple Silicon and Intel Macs
+
+## Platform support
+
+Gyroflow Toolbox is macOS-only. It requires macOS 12 Monterey or later and a version of Final Cut Pro that supports Workflow Extensions. It runs natively on both Apple Silicon (M1 and later) and Intel processors.
+
+<Warning>
+  Gyroflow Toolbox is not available for Windows or Linux, and cannot be used with Premiere Pro, After Effects, or DaVinci Resolve. For those editors, use the [OpenFX plugin](/plugins/davinci-resolve) or [Adobe plugin](/plugins/adobe-premiere) instead.
+</Warning>
+
+## Support and updates
+
+For Gyroflow Toolbox-specific questions, bug reports, and feature requests, visit the [Gyroflow Toolbox website](https://gyroflowtoolbox.io) or open an issue on its GitHub repository. For general Gyroflow questions and stabilization topics, the [Gyroflow Discord server](https://discord.gg/YaUtNpWTUh) is the best place to ask.
+
+See also: [Plugins overview](/plugins/overview) · [DaVinci Resolve plugin](/plugins/davinci-resolve) · [Adobe Premiere & After Effects plugin](/plugins/adobe-premiere)

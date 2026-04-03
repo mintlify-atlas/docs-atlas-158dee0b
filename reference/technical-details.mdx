@@ -1,0 +1,167 @@
+---
+title: "Technical details"
+description: "Architecture, GPU pipeline, and supported codecs"
+---
+
+## Languages and technologies
+
+Gyroflow is written in [Rust](https://www.rust-lang.org/) with a UI written in [QML](https://doc.qt.io/qt-6/qmlfirststeps.html). The main application uses Qt, FFmpeg, OpenCV, and mdk-sdk as external dependencies, but the core stabilization library is pure Rust with no external dependencies.
+
+GPU rendering supports DirectX, OpenGL, Metal, and Vulkan via Qt RHI and wgpu.
+
+## Code structure
+
+| Path | Contents |
+|------|----------|
+| `src/ui/` | All QML user interface files |
+| `src/controller.rs` | Bridge between QML UI and the core engine. All commands from QML pass through here |
+| `src/core/` | The Gyroflow engine — pure Rust, no Qt, no FFmpeg, no OpenCV dependency |
+| `src/rendering/` | FFmpeg-based video encode/decode pipeline |
+| `src/core/gpu/` | GPU undistortion implementations (OpenCL and wgpu) |
+| `src/qt_gpu/` | Zero-copy GPU preview path using Qt RHI and a GLSL compute shader |
+| `src/gyroflow.rs` | Main entry point |
+| `src/cli.rs` | Command-line interface (see [CLI reference](/reference/cli)) |
+
+Each directory uses `mod.rs` or `lib.rs` as its module entry point.
+
+## GPU pipeline
+
+Gyroflow uses separate GPU paths for preview rendering and final export.
+
+### Preview rendering (zero-copy)
+
+The live preview in the GUI uses a zero-copy path via Qt RHI:
+
+- The decoded video frame stays on the GPU throughout
+- A GLSL compute shader in `src/qt_gpu/` applies undistortion directly on the GPU buffer
+- Supports DirectX 11/12, OpenGL, Metal, and Vulkan — whichever Qt RHI backend is active on the platform
+
+### GPU undistortion for export
+
+During rendering, undistortion runs via one of two paths:
+
+- **OpenCL** — used when an OpenCL-capable device is available
+- **wgpu** — cross-platform GPU compute (Vulkan, Metal, DirectX, OpenGL)
+- **Multi-threaded CPU** — automatic fallback when no GPU compute is available
+
+The processing device can be selected with `--processing-device` on the CLI or via the GUI settings.
+
+### GPU-accelerated encoding
+
+| Codec | GPU acceleration |
+|-------|-----------------|
+| H.264/AVC | NVENC (NVIDIA), AMF (AMD), QSV (Intel) |
+| H.265/HEVC | NVENC (NVIDIA), AMF (AMD), QSV (Intel) |
+| ProRes | GPU accelerated on Apple Silicon |
+| AV1 | Hardware encoder where available |
+
+Use `--rendering-device` to choose between `"nvidia"`, `"intel"`, `"amd"`, or `"apple m"`.
+
+## OpenCV usage
+
+OpenCV is kept to a minimum and is **not** a hard dependency of the core library:
+
+- **Used for:** lens calibration (`src/core/calibration/mod.rs`) and optical flow synchronization (`src/core/synchronization/opencv.rs`)
+- **Not used for:** core stabilization algorithms, undistortion math, or GPU processing
+
+The core library (`src/core/`) has no OpenCV dependency and can be embedded in video editor plugins independently.
+
+## Supported input formats
+
+<AccordionGroup>
+  <Accordion title="Video containers">
+    | Format | Extension |
+    |--------|-----------|
+    | MPEG-4 | `.mp4` |
+    | QuickTime | `.mov` |
+    | Material Exchange Format | `.mxf` |
+    | Matroska | `.mkv` |
+    | WebM | `.webm` |
+    | Insta360 | `.insv` |
+  </Accordion>
+
+  <Accordion title="Image sequences">
+    | Format | Extension |
+    |--------|-----------|
+    | PNG sequence | `.png` |
+    | OpenEXR sequence | `.exr` |
+    | CinemaDNG | `.dng` |
+  </Accordion>
+
+  <Accordion title="RAW formats">
+    | Format | Extension |
+    |--------|-----------|
+    | Blackmagic RAW | `.braw` |
+    | RED RAW | `.r3d` |
+  </Accordion>
+</AccordionGroup>
+
+## Supported output formats
+
+| Codec | GPU accelerated | Notes |
+|-------|----------------|-------|
+| H.264/AVC | Yes (NVIDIA, AMD, Intel) | Most compatible format |
+| H.265/HEVC | Yes (NVIDIA, AMD, Intel) | Better compression than H.264 |
+| ProRes | Yes (Apple Silicon) | Apple ProRes 422 / 4444 |
+| DNxHD | No | Avid DNxHD for editing workflows |
+| CineForm | No | GoPro CineForm |
+| PNG Sequence | — | Lossless image sequence |
+| OpenEXR Sequence | — | 32-bit float HDR image sequence |
+| AV1 | Hardware where available | Open royalty-free codec |
+
+## Bit depth and color
+
+- Standard 8-bit video
+- 10-bit HDR video
+- Up to 16-bit 4:4:4:4 for regular codecs (H.264, H.265, ProRes, CineForm)
+- 32-bit float for OpenEXR sequences
+- Processing works directly on YUV data to maintain maximum quality — no unnecessary color space conversions
+
+## Rolling shutter correction
+
+Gyroflow corrects rolling shutter distortion by applying per-row gyro compensation based on the sensor readout time. The readout direction and time can be configured per camera and are stored in lens profiles.
+
+Supported readout directions:
+
+- Top to bottom (most cameras)
+- Bottom to top
+- Left to right
+- Right to left
+
+## Adaptive zoom
+
+Gyroflow's adaptive zoom (dynamic cropping) automatically adjusts the crop level frame-by-frame to keep the image filled without static black borders. The algorithm was authored by Marc Roeschlin.
+
+Key parameters:
+
+- **Window** — the time horizon (in seconds) over which zoom is smoothed
+- **Max zoom** — a limit on how far in the algorithm can zoom
+- **Method** — algorithm variant (default: 1)
+
+## Keyframe support
+
+Any stabilization parameter can be animated over time using keyframes. Keyframes are stored in the `.gyroflow` project file (see [project file format](/reference/project-file-format)) and are applied during both preview and final render.
+
+## Video editor plugins
+
+Gyroflow can be used directly inside video editors without exporting stabilized files, via official plugins:
+
+- **DaVinci Resolve, OFX hosts** — [gyroflow-plugins](https://github.com/gyroflow/gyroflow-plugins)
+- **Adobe Premiere / After Effects** — [gyroflow-plugins](https://github.com/gyroflow/gyroflow-plugins)
+- **Final Cut Pro** — [Gyroflow Toolbox](https://gyroflowtoolbox.io)
+
+The plugin architecture is possible because the core library (`src/core/`) has no external dependencies and can be compiled as a standalone shared library.
+
+## Gyro data sources
+
+Gyroflow uses [telemetry-parser](https://github.com/AdrianEddy/telemetry-parser) to extract gyroscope data from video files. Supported sources include:
+
+- GoPro (HERO 5 and later) — embedded in MP4
+- Sony cameras — embedded metadata including IBIS, OIS, EIS data
+- Insta360 — embedded in `.insv`
+- DJI — embedded in MP4
+- Blackmagic RAW — embedded in `.braw`
+- RED RAW — embedded in `.r3d`
+- Betaflight blackbox — `.bfl`, `.bbl`, `.csv`
+- External GCSV log files — [GCSV format](https://docs.gyroflow.xyz/app/technical-details/gcsv-format)
+- Many others — see the full list on the [GitHub repository](https://github.com/gyroflow/gyroflow)

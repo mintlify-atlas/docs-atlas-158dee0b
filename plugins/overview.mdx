@@ -1,0 +1,67 @@
+---
+title: "Plugins overview"
+description: "Apply Gyroflow stabilization non-destructively in your video editor"
+---
+
+Gyroflow plugins let you apply gyroscope-based video stabilization directly inside your NLE (non-linear editor) without transcoding your footage. Stabilization is computed at export time using the same core engine as the standalone app, preserving your original files and full color pipeline.
+
+## How it works
+
+The Gyroflow app and its plugins share a common `.gyroflow` project file. You do your calibration, sync, and parameter tuning in the standalone app, save the project, and then reference that file from the plugin inside your editor. The plugin reads the gyro data and lens calibration from the project and applies the warp at render time.
+
+<Note>
+  The recommended workflow is: open your footage in the Gyroflow app → tune stabilization parameters → export a `.gyroflow` project file → import the original (unstabilized) footage into your NLE → apply the plugin and point it at the `.gyroflow` file → render. No intermediate transcoded file is needed.
+</Note>
+
+The plugin layer is powered by `gyroflow_core`, the pure-Rust stabilization library extracted from the main app. It has no Qt, ffmpeg, or OpenCV dependencies, which makes it suitable for embedding in OpenFX hosts and Adobe's plugin APIs.
+
+## Supported editors
+
+<CardGroup cols={3}>
+  <Card title="DaVinci Resolve" icon="film" href="/plugins/davinci-resolve">
+    OpenFX plugin. Works on Windows, macOS, and Linux. Install from GitHub releases or directly from within the Gyroflow app.
+  </Card>
+  <Card title="Adobe Premiere Pro & After Effects" icon="play" href="/plugins/adobe-premiere">
+    Native Adobe plugin for both Premiere Pro and After Effects. Supports Windows and macOS.
+  </Card>
+  <Card title="Final Cut Pro" icon="scissors" href="/plugins/final-cut-pro">
+    Gyroflow Toolbox — a community-built FCP extension available on the Mac App Store and at gyroflowtoolbox.io.
+  </Card>
+</CardGroup>
+
+## Plugin vs. standalone app
+
+| | Standalone app | NLE plugin |
+|---|---|---|
+| Output file | New stabilized video file | Stabilized at export, no new file |
+| Transcoding | Yes | No |
+| Color pipeline | Gyroflow's renderer | Your NLE's full pipeline |
+| Color grading | After stabilization | Before or after, your choice |
+| Best for | Quick exports, batch rendering | Professional edit workflows |
+
+Use the standalone app when you want a simple stabilized file to deliver or review. Use the plugins when you are color grading, doing multi-track edits, or need the stabilized output to flow through your NLE's full pipeline.
+
+## Managing plugins from within Gyroflow
+
+The Gyroflow app includes a built-in plugin manager. It can detect whether the OpenFX and Adobe plugins are installed, show the currently installed version, and download and install the latest release directly from [github.com/gyroflow/gyroflow-plugins](https://github.com/gyroflow/gyroflow-plugins).
+
+On Windows, the OpenFX plugin installs to `C:\Program Files\Common Files\OFX\Plugins\` and the Adobe plugin to `C:\Program Files\Adobe\Common\Plug-ins\7.0\MediaCore\`. On macOS the paths are `/Library/OFX/Plugins/` and `/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/` respectively.
+
+## The .gyroflow project file
+
+The `.gyroflow` file is a JSON document that stores:
+
+- The path to the source video file
+- All gyro data (either embedded from the video or linked from an external log)
+- Lens calibration profile used
+- All stabilization parameters (smoothness, horizon lock, zoom, etc.)
+- Sync offsets between gyro and video
+
+When the plugin loads this file it has everything it needs to reproduce the exact stabilization you set up in the app. You can re-open the file in the app at any time to adjust parameters and save again.
+
+## Getting started
+
+- [DaVinci Resolve plugin](/plugins/davinci-resolve)
+- [Adobe Premiere Pro & After Effects plugin](/plugins/adobe-premiere)
+- [Final Cut Pro — Gyroflow Toolbox](/plugins/final-cut-pro)
+- [Quickstart guide](/quickstart)

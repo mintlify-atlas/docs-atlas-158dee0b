@@ -1,0 +1,131 @@
+---
+title: "Lens profiles"
+description: "Using and managing lens profiles for accurate distortion correction"
+---
+
+A lens profile stores the calibration data Gyroflow needs to correct the geometric distortion introduced by your camera's lens. Without a matching profile, stabilization still works but lens undistortion is not applied.
+
+## Built-in profiles
+
+Gyroflow ships with official profiles for the following cameras:
+
+<CardGroup cols={2}>
+  <Card title="GoPro" icon="video">
+    HERO 6 through HERO 13 — all standard resolutions, frame rates, and field-of-view modes (Wide, Linear, Narrow, SuperView, HyperView)
+  </Card>
+  <Card title="Sony" icon="camera">
+    Profiles for Sony a-series, ZV, FX, and RX cameras across common resolutions
+  </Card>
+  <Card title="DJI" icon="plane">
+    Action 2, Action 4, Avata, and O3/O4 Air Unit profiles
+  </Card>
+  <Card title="Insta360" icon="camera-rotate">
+    OneR, OneRS, GO2, GO3, GO3S, SMO 4k, and Ace series
+  </Card>
+  <Card title="RunCam" icon="circle-half-stroke">
+    Thumb series and RunCam 5 Orange
+  </Card>
+</CardGroup>
+
+The database is updated automatically in the background. You can also contribute or download community profiles from the Gyroflow lens profile repository.
+
+## Profile fields
+
+Each profile is a JSON file containing the following fields, derived from the `LensProfile` struct in the core engine:
+
+<AccordionGroup>
+  <Accordion title="Identity and metadata">
+    | Field | Type | Description |
+    |-------|------|-------------|
+    | `name` | string | Full profile name (auto-generated from brand, model, setting, and resolution) |
+    | `camera_brand` | string | Manufacturer name (e.g. `GoPro`, `Sony`) |
+    | `camera_model` | string | Camera model (e.g. `HERO11 Black`) |
+    | `lens_model` | string | Lens or focal length descriptor |
+    | `camera_setting` | string | Mode or setting string (e.g. `4K Wide`, `1080p Linear`) |
+    | `note` | string | Free-form calibration note |
+    | `calibrated_by` | string | Name of the person who created the profile |
+    | `date` | string | Calibration date |
+    | `official` | boolean | `true` for profiles shipped with Gyroflow |
+  </Accordion>
+
+  <Accordion title="Resolution and frame rate">
+    | Field | Type | Description |
+    |-------|------|-------------|
+    | `calib_dimension` | `{w, h}` | Resolution at which calibration was performed |
+    | `orig_dimension` | `{w, h}` | Original sensor resolution before any crop |
+    | `output_dimension` | `{w, h}` | Optional output resolution override |
+    | `fps` | float | Frame rate the calibration applies to |
+    | `input_horizontal_stretch` | float | Horizontal pixel aspect ratio correction (1.0 = square pixels) |
+    | `input_vertical_stretch` | float | Vertical pixel aspect ratio correction |
+  </Accordion>
+
+  <Accordion title="Optical calibration data">
+    | Field | Type | Description |
+    |-------|------|-------------|
+    | `fisheye_params.camera_matrix` | 3×3 matrix | Intrinsic camera matrix (focal lengths and principal point) |
+    | `fisheye_params.distortion_coeffs` | array | Distortion coefficients k1–k4 (and optionally more) |
+    | `fisheye_params.RMS_error` | float | Reprojection error from calibration (lower is better) |
+    | `distortion_model` | string | Distortion model name (default: `opencv_fisheye`) |
+    | `digital_lens` | string | Digital lens model (e.g. `gopro_superview`, `gopro_hyperview`) |
+    | `digital_lens_params` | array | Parameters for the digital lens model |
+  </Accordion>
+
+  <Accordion title="Timing and sensor properties">
+    | Field | Type | Description |
+    |-------|------|-------------|
+    | `frame_readout_time` | float | Rolling shutter readout time in milliseconds |
+    | `frame_readout_direction` | string | Direction of rolling shutter scan |
+    | `gyro_lpf` | float | Recommended gyro low-pass filter frequency in Hz |
+    | `global_shutter` | boolean | `true` for global shutter sensors (no rolling shutter correction needed) |
+  </Accordion>
+
+  <Accordion title="Multi-resolution support">
+    The `compatible_settings` array allows a single profile to cover multiple resolutions and frame rates. Each entry overrides specific fields — dimensions, FPS, digital lens, distortion coefficients — for that particular shooting mode.
+
+    When Gyroflow loads a video, it searches all entries including `compatible_settings` for the best match by resolution and frame rate.
+
+    | Field | Type | Description |
+    |-------|------|-------------|
+    | `compatible_settings` | array | List of alternative resolution/setting overrides |
+    | `identifier` | string | Unique ID used for automatic profile matching |
+  </Accordion>
+</AccordionGroup>
+
+## Automatic profile matching
+
+When you open a video, Gyroflow reads the camera identifier embedded in the file metadata. It then searches the lens profile database for a profile whose `identifier`, `calib_dimension`, and `fps` match your video. If a match is found, the profile loads automatically and lens correction is applied immediately.
+
+The matching priority is:
+
+1. Exact identifier match at the same resolution and FPS
+2. Identifier match at a compatible resolution (via `compatible_settings`)
+3. Manual selection by the user
+
+## Selecting a profile manually
+
+If no profile loads automatically:
+
+<Steps>
+  <Step title="Open the lens profile panel">
+    Click the lens icon or open the **Lens profile** section in the right panel.
+  </Step>
+  <Step title="Search the database">
+    Type your camera model name in the search box. Results are filtered by camera name and sorted by aspect ratio match with the current video.
+  </Step>
+  <Step title="Select the matching profile">
+    Choose the profile that matches your recording resolution and field-of-view setting.
+  </Step>
+  <Step title="Adjust correction strength">
+    Use the **Lens correction amount** slider (0–100%) to control how aggressively the distortion is corrected. 100% applies full correction; lower values blend between corrected and original.
+  </Step>
+</Steps>
+
+## Community profiles
+
+Community-contributed profiles are hosted in the [Gyroflow lens profiles repository](https://github.com/gyroflow/lens_profiles). The database updates automatically in the background when you are connected to the internet.
+
+To contribute a profile you created, follow the calibration process and submit the resulting `.json` file as a pull request.
+
+<Note>
+  To calibrate your own lens and create a custom profile, see [Lens calibration](/using/lens-calibration).
+</Note>

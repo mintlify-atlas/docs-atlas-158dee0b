@@ -1,0 +1,180 @@
+---
+title: "Keyframes and presets"
+description: "Animating parameters over time and saving settings as presets"
+---
+
+Keyframes let you change any supported parameter smoothly over the duration of the clip — for example, ramping the zoom level during a slow-motion segment or gradually applying horizon lock. Presets let you save a complete set of stabilization or export settings and reuse them across clips.
+
+---
+
+## Keyframeable parameters
+
+The following parameters can be keyframed. Each type has a display name and a color assigned in the timeline chart.
+
+| Parameter | Keyframe type | Display format |
+|-----------|--------------|----------------|
+| FOV | `Fov` | `1.25` |
+| Video rotation | `VideoRotation` | `−5.0°` |
+| Zooming speed (adaptive zoom transition time) | `ZoomingSpeed` | `2.50s` |
+| Zooming center offset X | `ZoomingCenterX` | `15%` |
+| Zooming center offset Y | `ZoomingCenterY` | `−8%` |
+| Zoom limit | `MaxZoom` | `120%` |
+| Additional 3D yaw | `AdditionalRotationX` | `−2.30°` |
+| Additional 3D pitch | `AdditionalRotationY` | `1.00°` |
+| Additional 3D roll | `AdditionalRotationZ` | `0.50°` |
+| Additional 3D translation X | `AdditionalTranslationX` | `−50px` |
+| Additional 3D translation Y | `AdditionalTranslationY` | `30px` |
+| Additional 3D translation Z | `AdditionalTranslationZ` | `0px` |
+| Background margin | `BackgroundMargin` | `10%` |
+| Background feather | `BackgroundFeather` | `5%` |
+| Horizon lock amount | `LockHorizonAmount` | `80%` |
+| Horizon lock roll correction | `LockHorizonRoll` | `1.5°` |
+| Horizon lock pitch enabled | `LockHorizonPitchEnabled` | `On` / `Off` |
+| Horizon lock pitch correction | `LockHorizonPitch` | `−2.0°` |
+| Lens correction strength | `LensCorrectionStrength` | `75%` |
+| Light refraction coefficient | `LightRefractionCoeff` | `1.333` |
+| Max smoothness (time constant) | `SmoothingParamTimeConstant` | `1.50s` |
+| Max smoothness at high velocity | `SmoothingParamTimeConstant2` | `0.10s` |
+| Smoothness | `SmoothingParamSmoothness` | `0.50` |
+| Pitch smoothness | `SmoothingParamPitch` | `0.50` |
+| Roll smoothness | `SmoothingParamRoll` | `0.50` |
+| Yaw smoothness | `SmoothingParamYaw` | `0.50` |
+| Video speed | `VideoSpeed` | `50.0%` |
+
+---
+
+## Adding and removing keyframes
+
+Every keyframeable slider or field in the UI has a small keyframe diamond icon (or dot) to its right. Clicking it toggles keyframing on for that parameter. Once keyframed, every change you make to the slider while the playhead is at a certain timestamp creates a new keyframe at that position.
+
+**Keyboard navigation:**
+
+| Shortcut | Action |
+|----------|--------|
+| `Shift+Right` | Jump to the next keyframe across any parameter |
+| `Shift+Left` | Jump to the previous keyframe across any parameter |
+
+**Editing keyframes on the timeline:**
+
+- Drag a keyframe dot horizontally to change its timestamp.
+- Right-click a keyframe dot to delete it or change its easing.
+- Drag the value of a keyframe by selecting it and adjusting the slider.
+
+---
+
+## Easing and interpolation
+
+Between two keyframes, Gyroflow interpolates the value. The interpolation mode is set per keyframe:
+
+| Easing | Description |
+|--------|-------------|
+| `NoEasing` (Linear) | Constant rate of change from one keyframe to the next |
+| `EaseIn` | Starts slow, ends at full speed |
+| `EaseOut` | Starts at full speed, ends slow |
+| `EaseInOut` (default) | Slow at both ends, fast in the middle |
+
+The easing uses a sine curve (`simple_easing::sine_in_out` from the [easings.net](https://easings.net) collection). The default for new keyframes is `EaseInOut`.
+
+When two adjacent keyframes have different easing modes, the combined easing between them is resolved:
+
+- Both `EaseInOut` → EaseInOut
+- Outgoing `EaseOut`, incoming `EaseIn` → EaseInOut
+- Only incoming `EaseIn` → EaseOut (slow arrival only)
+- Only outgoing `EaseOut` → EaseIn (slow departure only)
+- Neither → Linear
+
+---
+
+## Use cases
+
+<AccordionGroup>
+  <Accordion title="Speed ramping with video speed">
+    Use `VideoSpeed` keyframes to create slow-motion ramps. Set a keyframe at 100% speed at the start of a fast move, then 20% during the apex, then back to 100%.
+
+    When `video_speed_affects_smoothing` is enabled, the smoothing window automatically extends during the slow section, so the stabilization remains proportional.
+
+    Audio is disabled when `VideoSpeed` keyframes are present or when `video_speed != 1.0`.
+  </Accordion>
+  <Accordion title="Gradual horizon lock release for rolls">
+    Set the `LockHorizonAmount` to 100% for straight segments. Add keyframes dropping to 0% around roll maneuvers. Combine with a short transition using `EaseInOut` for a natural-feeling release and re-lock.
+
+    Alternatively, use the **Automatic lock** feature which does this dynamically using the `turn_threshold` parameter.
+  </Accordion>
+  <Accordion title="Dynamic FOV changes">
+    Keyframe `Fov` to zoom out during wide landscape shots and zoom in for close-up tracking. Use `ZoomingSpeed` keyframes if you also have adaptive zoom active, so the two zoom effects do not fight each other.
+  </Accordion>
+  <Accordion title="Background fill transitions">
+    Keyframe `BackgroundMargin` and `BackgroundFeather` to gradually reveal or hide the margin fill effect. Start at 0% margin for a tight crop and animate to 15% during a dramatic slow-motion section.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Keyframes and video speed interactions
+
+When `VideoSpeed` is keyframed, Gyroflow builds a remapping table that converts between "real time" (actual video frames) and "ramped time" (the sped-up or slowed-down playback timeline). All other keyframes are evaluated in real video time. The engine automatically handles the mapping so that the smoothing and zooming respond correctly to the speed-ramped frame timing.
+
+---
+
+## Presets
+
+A preset is a `.gyroflow` project file that has no `videofile` field — just settings. You can create a preset from any open project and apply it to other clips without needing to re-enter settings manually.
+
+### What presets store
+
+A preset can include any combination of:
+
+- Stabilization settings (smoothing algorithm, FOV, horizon lock, rolling shutter, etc.)
+- Export settings (codec, bitrate, output size, interpolation method)
+- Synchronization parameters
+- Keyframe data
+- Lens profile reference
+
+### Saving a preset
+
+<Steps>
+  <Step title="Configure your settings">
+    Set up all the stabilization and export settings you want to save.
+  </Step>
+  <Step title="Save as project file">
+    Press `Ctrl+S` or use **File → Save project**. Name the file with a descriptive name like `gopro-hero11-hypersmooth-cancel.gyroflow`.
+  </Step>
+  <Step title="Strip the video reference (optional)">
+    To turn the project file into a pure preset, open it in a text editor and remove the `"videofile"` key. Gyroflow will treat it as a preset when loading — it will apply the settings to the currently loaded video rather than trying to load a different video.
+  </Step>
+</Steps>
+
+<Tip>
+You do not need to strip the video reference manually. When you drag-and-drop a `.gyroflow` file onto Gyroflow while a video is already open, Gyroflow detects whether the file references the correct video or a different one, and applies the settings accordingly.
+</Tip>
+
+### Loading and applying a preset
+
+- Drag and drop a `.gyroflow` preset file onto the main window.
+- Use **File → Open** and select the `.gyroflow` file.
+- In the CLI, pass `--preset path/to/preset.gyroflow`.
+
+The preset settings merge with the current project. Settings present in the preset override current values; settings not included in the preset are left unchanged.
+
+### Using presets with the CLI
+
+```bash
+gyroflow input.mp4 --preset my_settings.gyroflow
+```
+
+Or pass preset content inline as JSON (note: use single quotes on the outer level):
+
+```bash
+gyroflow input.mp4 --preset '{"version": 2, "stabilization": {"fov": 1.5, "method": "Default"}}'
+```
+
+The `--preset` flag is applied after all other settings, so it can override codec flags specified with `-p`.
+
+### Default settings vs. per-project overrides
+
+Gyroflow remembers certain per-session settings (codec, output size, bitrate) and restores them the next time you open a video. These "remembered" defaults are separate from presets:
+
+- **Remembered settings** — saved automatically in your OS preferences store and restored on every launch.
+- **Presets** — explicit `.gyroflow` files you load intentionally.
+
+When both apply, the preset takes precedence. The "Preserve export settings" and "Preserve export path" checkboxes in the Export panel control which session defaults are remembered.

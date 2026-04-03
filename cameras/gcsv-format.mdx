@@ -1,0 +1,119 @@
+---
+title: "GCSV format"
+description: "The Gyroflow CSV log format for gyro data"
+---
+
+GCSV (Gyroflow CSV) is a standardized plain-text format for recording gyroscope and accelerometer data. It was designed to give hardware makers and app developers a simple, well-defined target format that Gyroflow can load without any custom parser.
+
+Any device or application that outputs `.gcsv` files is automatically supported by Gyroflow.
+
+<Info>
+  The canonical GCSV specification is maintained at [docs.gyroflow.xyz/app/technical-details/gcsv-format](https://docs.gyroflow.xyz/app/technical-details/gcsv-format).
+</Info>
+
+## File structure
+
+A GCSV file has two sections:
+
+1. **Header** — key-value metadata lines that describe the logger, scaling factors, and sensor orientation
+2. **Data** — standard CSV rows with one sample per line
+
+The header and data sections are separated by the CSV column header row (the line starting with `t,`).
+
+## Header fields
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `GYROFLOW IMU LOG` | Yes | Magic string, must be the first line |
+| `version` | Yes | GCSV version number (current: `1.3`) |
+| `id` | No | Logger identifier string |
+| `orientation` | No | IMU axis orientation relative to the camera (e.g. `YxZ`) |
+| `note` | No | Free-form note |
+| `fwversion` | No | Firmware version of the logger |
+| `timestamp` | No | Unix timestamp of the start of recording (seconds) |
+| `vendor` | No | Logger vendor or manufacturer name |
+| `gcsv_version` | No | Alias for `version` |
+| `frame_readout_time` | No | Camera rolling shutter readout time in milliseconds |
+| `zero_bias_offset` | No | Whether a zero-rate bias offset has been applied (`0` or `1`) |
+| `tscale` | Yes | Multiplier to convert the `t` column to seconds (e.g. `0.000001` for microseconds) |
+| `gscale` | Yes | Multiplier to convert raw gyro values to degrees per second |
+| `ascale` | No | Multiplier to convert raw accelerometer values to m/s² |
+
+## Data columns
+
+| Column | Required | Description |
+|--------|----------|-------------|
+| `t` | Yes | Timestamp in raw units (multiply by `tscale` to get seconds) |
+| `gx` | Yes | Gyro X axis (raw units; multiply by `gscale` for deg/s) |
+| `gy` | Yes | Gyro Y axis |
+| `gz` | Yes | Gyro Z axis |
+| `ax` | No | Accelerometer X axis (raw units; multiply by `ascale` for m/s²) |
+| `ay` | No | Accelerometer Y axis |
+| `az` | No | Accelerometer Z axis |
+
+<Note>
+  Timestamps must be monotonically increasing. The gyro values are in **degrees per second** after scaling. The accelerometer values are in **m/s²** after scaling.
+</Note>
+
+## Example file
+
+```text gcsv_example.gcsv
+GYROFLOW IMU LOG
+version,1.3
+id,custom_logger_v1
+orientation,YxZ
+note,
+fwversion,1.0.0
+timestamp,0
+vendor,custom
+gcsv_version,1.3
+frame_readout_time,0
+zero_bias_offset,0
+tscale,0.000001
+gscale,0.000001
+ascale,0.0001
+t,gx,gy,gz,ax,ay,az
+0,1234,5678,-2345,100,200,-980
+1000,1235,5680,-2340,101,199,-981
+```
+
+In this example:
+
+- `tscale,0.000001` means the `t` column is in **microseconds** (1 µs × 0.000001 = 0.000001 s)
+- `gscale,0.000001` means raw gyro values are in **microdegrees per second** — so `1234 × 0.000001 = 0.001234 deg/s`
+- `ascale,0.0001` means raw accelerometer values need to be multiplied by 0.0001 to get m/s²
+
+<Tip>
+  Choose `tscale` and `gscale` to match the native output units of your hardware. For example, if your IMU outputs degrees/s directly, set `gscale,1`. If it outputs millidegrees/s, set `gscale,0.001`.
+</Tip>
+
+## Generating GCSV from custom hardware
+
+<Steps>
+  <Step title="Read gyro data from your IMU">
+    Query your IMU (e.g. MPU-6050, BMI270, ICM-42688) at a consistent sample rate. A rate of 200–1000 Hz provides good stabilization quality.
+  </Step>
+  <Step title="Write the header">
+    Output the magic line `GYROFLOW IMU LOG` followed by the key-value metadata. Set `tscale` and `gscale` to match your sensor's output units.
+  </Step>
+  <Step title="Write the column header">
+    Output the line `t,gx,gy,gz,ax,ay,az` (or `t,gx,gy,gz` if you are not logging the accelerometer).
+  </Step>
+  <Step title="Write data rows">
+    For each IMU sample, append a comma-separated line with the raw timestamp and sensor values. Do not apply unit conversion — Gyroflow applies `tscale` and `gscale` at load time.
+  </Step>
+  <Step title="Save as .gcsv">
+    Store the file with the `.gcsv` extension. When you load it in Gyroflow, it is parsed automatically.
+  </Step>
+</Steps>
+
+## Orientation string
+
+The `orientation` field tells Gyroflow how the IMU axes are physically oriented relative to the camera. It is a three-character string where each character represents the camera's X, Y, and Z axes mapped to the logger's axes.
+
+For example, `YxZ` means:
+- Camera X → Logger Y
+- Camera Y → Logger x (lowercase = negated)
+- Camera Z → Logger Z
+
+If the `orientation` field is omitted or set incorrectly, you can adjust the axis mapping manually in Gyroflow's **Motion data** panel after loading the file.

@@ -1,0 +1,94 @@
+{
+  "projectType": "saas",
+  "projectName": "Gyroflow",
+  "projectDescription": "A cross-platform desktop and mobile application that stabilizes video footage using gyroscope data from cameras and external devices, with GPU-accelerated processing and video editor plugin support.",
+  "theme": "aspen",
+  "primaryColor": "#040404",
+  "lightColor": "#ffffff",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Using Gyroflow",
+            "pages": [
+              "using/ui-overview",
+              "using/synchronization",
+              "using/stabilization-settings",
+              "using/lens-calibration",
+              "using/render-queue",
+              "using/keyframes-and-presets"
+            ]
+          },
+          {
+            "group": "Camera Support",
+            "pages": [
+              "cameras/supported-cameras",
+              "cameras/lens-profiles",
+              "cameras/external-gyro-sources",
+              "cameras/gcsv-format"
+            ]
+          },
+          {
+            "group": "Plugins & Integrations",
+            "pages": [
+              "plugins/overview",
+              "plugins/davinci-resolve",
+              "plugins/adobe-premiere",
+              "plugins/final-cut-pro"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/cli",
+              "reference/project-file-format",
+              "reference/technical-details",
+              "reference/contributing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Real-time GPU-accelerated video stabilization using gyroscope data",
+    "Support for 30+ camera brands including GoPro, Sony, Insta360, DJI, and Canon",
+    "Rolling shutter correction",
+    "Adaptive zoom with dynamic cropping",
+    "Video editor plugins for DaVinci Resolve, Adobe Premiere/After Effects, and Final Cut Pro",
+    "Lens calibration tool with built-in profile database",
+    "CLI mode for automated batch processing",
+    "Keyframe support for per-frame stabilization adjustments",
+    "Export to H.264, H.265, ProRes, DNxHD, CineForm, PNG, and OpenEXR",
+    "Cross-platform: Windows, macOS, Linux, Android, iOS"
+  ],
+  "publicApiSurface": [
+    "StabilizationManager::load_gyro_data()",
+    "StabilizationManager::load_lens_profile()",
+    "StabilizationManager::process_pixels()",
+    "StabilizationManager::recompute_blocking()",
+    "StabilizationManager::set_smoothing_method()",
+    "StabilizationManager::set_adaptive_zoom()",
+    "StabilizationManager::set_fov()",
+    "StabilizationManager::set_horizon_lock()",
+    "CLI: gyroflow <input> [options]",
+    "CLI: --out-params JSON",
+    "CLI: --sync-params JSON",
+    "CLI: --export-project <type>",
+    "CLI: --export-metadata <type>:<path>",
+    "CLI: --export-stmap <type>:<path>",
+    "CLI: --watch <folder>",
+    "GCSV gyro log format"
+  ]
+}

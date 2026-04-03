@@ -1,0 +1,192 @@
+---
+title: "UI overview"
+description: "A guide to every panel in the Gyroflow interface"
+---
+
+Gyroflow's interface is divided into several areas: a central video preview, collapsible panels on the left and right for controls, and a timeline/gyro chart at the bottom. The layout adapts to your window size and is available in both dark and light themes.
+
+<CardGroup cols={2}>
+  <Card title="Video preview" icon="video" href="/using/ui-overview#video-preview">
+    Real-time stabilized playback with optical flow and feature overlays
+  </Card>
+  <Card title="Left panel" icon="table-columns" href="/using/ui-overview#left-panel">
+    File loading, motion data, and synchronization controls
+  </Card>
+  <Card title="Right panel" icon="sliders" href="/using/ui-overview#right-panel">
+    Stabilization settings, lens profile, and export options
+  </Card>
+  <Card title="Timeline and gyro chart" icon="chart-line" href="/using/ui-overview#timeline-and-gyro-chart">
+    Trim ranges, sync points, keyframes, and sensor data visualization
+  </Card>
+</CardGroup>
+
+---
+
+## Video preview
+
+The central area shows the stabilized video in real time. All parameter changes apply immediately without any separate "Apply" step, because Gyroflow recalculates everything in parallel on the GPU.
+
+**Overlay buttons (top of preview)**
+
+| Button | Shortcut | Description |
+|--------|----------|-------------|
+| Stabilization on/off | `S` | Toggles `stab_enabled`. Lets you compare the original footage side-by-side. |
+| FOV overview | `D` | Zooms out to show the full sensor area so you can see how the crop boundary moves. |
+| Split preview | `V` | Shows stabilized and original side by side in a split view. |
+| Grid guide | `G` | Overlays a composition grid. `Ctrl+G` toggles between white and black grid lines. |
+| Full screen | `F` or `F11` | Cycles through windowed, full-preview, and borderless-full modes. |
+
+**Optical flow and feature overlays**
+
+While synchronization is running, Gyroflow can draw the detected features (keypoints) and optical flow vectors on the preview. These are controlled by the "Show detected features" and "Show optical flow" checkboxes in the Synchronization panel.
+
+---
+
+## Left panel
+
+The left panel contains three collapsible sections stacked top to bottom.
+
+### Video information
+
+Displays metadata parsed from the loaded file: resolution, frame rate, duration, pixel format, and the detected camera identifier. When you drop a video file onto the window (or use **File → Open**), Gyroflow reads the embedded gyroscope stream and populates this section automatically.
+
+### Motion data
+
+Shows the gyro source that is currently loaded. For cameras that store gyro internally (GoPro, Sony, DJI, Insta360, etc.) this is populated from the same file as the video. For external gyro sources (Betaflight blackbox, Gyroflow `.gcsv`, phone logger apps) you can load a separate file here.
+
+Key fields:
+
+- **IMU orientation** — a six-character string like `YxZ` that maps gyro axes to the camera's physical axes. Gyroflow tries to detect this automatically; you can override it if the stabilization looks wrong.
+- **Low-pass filter** — attenuates high-frequency vibrations in the gyro signal before it reaches the smoothing stage.
+- **Integration method** — algorithm used to integrate gyro samples into orientation quaternions. Options include Complementary, Mahony, Madgwick, Simple and others. The default works well in most cases.
+- **Gyro bias** — a constant offset subtracted from each gyro axis. Usually zero unless you see slow drift when the camera is stationary.
+
+### Synchronization
+
+See the full [Synchronization](/using/synchronization) page for detailed coverage. In brief, this panel lets you:
+
+- Run **Auto sync** to align gyro timestamps to video via optical flow
+- Set the **Rough gyro offset** as a starting estimate (in seconds)
+- Adjust **Sync search size** and **Max sync points**
+- Access advanced options: processing resolution, optical flow method, offset method, low-pass filter for sync
+
+---
+
+## Right panel
+
+### Stabilization
+
+The main set of controls for tuning the stabilization output. Covered in detail on the [Stabilization settings](/using/stabilization-settings) page.
+
+Quick reference:
+
+- Smoothing algorithm and strength
+- Horizon lock (amount, roll correction, pitch lock, automatic lock)
+- FOV slider
+- Lens correction amount
+- Rolling shutter correction (`frame_readout_time`)
+- Adaptive zoom / cropping mode
+- Additional 3D rotation (pitch/roll/yaw)
+- Video speed
+
+### Lens profile
+
+Displays the currently loaded lens profile and lets you search the built-in database. Profiles auto-load when a matching camera identifier is detected in the video metadata.
+
+You can also open the **Calibrator** window from here to create a new profile. See [Lens calibration](/using/lens-calibration) for the full workflow.
+
+### Export settings
+
+Controls output codec, resolution, bitrate, GPU encoding toggle, and audio. The **Add to render queue** and **Export** buttons sit below this panel. See [Render queue](/using/render-queue) for all export options.
+
+---
+
+## Timeline and gyro chart
+
+The strip at the bottom of the window combines two functions: video playback timeline and gyro data chart.
+
+### Gyro data chart
+
+The chart visualizes the raw and smoothed sensor data for the loaded clip. Switch the display mode with keyboard shortcuts:
+
+| Shortcut | Mode |
+|----------|------|
+| `Shift+G` | Gyroscope |
+| `Shift+A` | Accelerometer |
+| `Shift+M` | Magnetometer |
+| `Shift+Q` | Quaternions (raw and smoothed) |
+
+Individual axes can be toggled:
+
+| Key | Action |
+|-----|--------|
+| `X` / `Shift+X` | Hide / show X axis |
+| `Y` / `Shift+Y` | Hide / show Y axis |
+| `Z` / `Shift+Z` | Hide / show Z axis |
+| `W` / `Shift+W` | Hide / show W axis (quaternion) |
+
+Sync points appear as vertical lines on the chart. Right-clicking a sync point lets you set or clear the gyro offset at that position.
+
+### Timeline controls
+
+| Control | Description |
+|---------|-------------|
+| Trim handles | Drag to set the export range. Multiple trim ranges are supported (`Ctrl+I` / `Ctrl+O` to add). |
+| `I` or `[` | Set trim start at playhead |
+| `O` or `]` | Set trim end at playhead |
+| `C` | Clear trim range |
+| `Home` / `H` | Jump to trim start |
+| `End` / `;` | Jump to trim end |
+
+### Keyframe lane
+
+Keyframe markers for each parameter type are drawn as colored dots on the timeline. Use `Shift+Right` / `Shift+Left` to jump between keyframes. See [Keyframes and presets](/using/keyframes-and-presets) for details.
+
+---
+
+## Menu bar
+
+### File
+
+Standard open/save operations and project file management. **Save project** (`Ctrl+S`) writes a `.gyroflow` JSON file that stores all settings alongside a reference to the video file path.
+
+### Settings
+
+- **Theme** — toggle between dark and light UI themes.
+- **Language** — select from over 20 UI translations contributed by the community.
+- **Video editor plugins** — install or update the Gyroflow OpenFX, Premiere/After Effects, and Final Cut Pro plugins without leaving the app.
+
+### Lens profile management
+
+Import a locally saved `.json` lens profile, open the calibration window, or trigger an update of the built-in lens profile database from the Gyroflow servers.
+
+---
+
+## Keyboard shortcuts reference
+
+| Shortcut | Action |
+|----------|--------|
+| `Space` / `F3` | Play / pause |
+| `Left` / `,` / `F2` | Previous frame |
+| `Right` / `.` / `F4` | Next frame |
+| `Ctrl+Left` / `Ctrl+,` | Back 10 frames |
+| `Ctrl+Right` / `Ctrl+.` | Forward 10 frames |
+| `J` | Seek back 500 frames and play |
+| `K` | Play/pause, reset playback rate |
+| `L` | Play forward (press repeatedly to increase speed) |
+| `S` | Toggle stabilization |
+| `D` | Toggle FOV overview |
+| `V` | Toggle split preview |
+| `M` | Mute / unmute |
+| `A` | Add auto sync point at playhead |
+| `P` | Add manual sync point at playhead |
+| `Q` | Toggle render queue |
+| `Ctrl+Q` | Add to render queue |
+| `Ctrl+W` | Export (render now) |
+| `Ctrl+S` | Save project file |
+| `G` | Toggle grid guide |
+| `E` / `R` | Adjust horizon lock roll ±0.5° |
+| `Ctrl+E` / `Ctrl+R` | Adjust horizon lock roll ±0.1° |
+| `Shift+Right/Left` | Jump to next/previous keyframe |
+| `Esc` | Exit full-screen mode |
+| `Ctrl+D` / `Ctrl+A` | Next / previous file in folder |

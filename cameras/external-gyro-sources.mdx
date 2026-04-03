@@ -1,0 +1,102 @@
+---
+title: "External gyro sources"
+description: "Using external devices to record gyro data for cameras without built-in gyro"
+---
+
+Many cameras — especially cinema cameras, DSLRs, and older action cameras — do not record gyroscope data internally. Gyroflow supports these cameras by letting you load gyro data from a separate external device that was attached to the camera during recording.
+
+<Note>
+  If your camera already records gyro data internally (GoPro, Sony, DJI, Insta360, etc.), you do not need an external source. See [Supported cameras](/cameras/supported-cameras) for the full list.
+</Note>
+
+## Supported external loggers
+
+<AccordionGroup>
+  <Accordion title="Betaflight flight controller blackbox">
+    A Betaflight flight controller is the most common external gyro source for FPV builds. The FC logs gyro data at high sample rates directly to onboard flash or an SD card.
+
+    **File formats:** `.bfl`, `.bbl`, `.csv`
+
+    This is the recommended approach for FPV cameras that do not embed gyro data (e.g. analog cameras, some DJI FPV cameras in certain modes).
+  </Accordion>
+
+  <Accordion title="ArduPilot">
+    ArduPilot-based flight controllers log telemetry that Gyroflow can parse.
+
+    **File formats:** `.bin`, `.log`
+  </Accordion>
+
+  <Accordion title="flowshutter">
+    [flowshutter](https://github.com/gyroflow/flowshutter) is an open-source gyro logging device designed specifically for Gyroflow. It outputs GCSV-format logs and is optimized for precise synchronization with camera shutter signals.
+  </Accordion>
+
+  <Accordion title="esp-gyrologger">
+    [esp-gyrologger](https://github.com/VladimirP1/esp-gyrologger) is an open-source ESP32-based gyro logger. It can run on compact hardware such as the [M5Stack AtomS3](https://shop.m5stack.com/products/atoms3-dev-kit-w-0-85-inch-screen), making it easy to attach to almost any camera rig.
+  </Accordion>
+
+  <Accordion title="WitMotion devices">
+    WitMotion IMU modules (e.g. WT901SDCL) are supported in both binary and `.txt` log formats.
+  </Accordion>
+
+  <Accordion title="Mobile apps (iOS)">
+    Mount your iPhone or iPad rigidly to the camera and record gyro data with one of these apps:
+
+    | App | Link |
+    |-----|------|
+    | Sensor Logger | [App Store](https://apps.apple.com/us/app/sensor-logger/id1531582925) |
+    | G-Field Recorder | [App Store](https://apps.apple.com/at/app/g-field-recorder/id1154585693) |
+    | Gyro | [App Store](https://apps.apple.com/us/app/gyro-record-device-motion-data/id1161532981) |
+  </Accordion>
+
+  <Accordion title="Mobile apps (Android)">
+    | App | Link |
+    |-----|------|
+    | Sensor Logger | [Google Play](https://play.google.com/store/apps/details?id=com.kelvin.sensorapp) |
+    | Sensor Record | [Google Play](https://play.google.com/store/apps/details?id=de.martingolpashin.sensor_record) |
+    | OpenCamera Sensors | [GitHub](https://github.com/MobileRoboticsSkoltech/OpenCamera-Sensors) |
+    | MotionCam Pro | [Google Play](https://play.google.com/store/apps/details?id=com.motioncam.pro) |
+  </Accordion>
+
+  <Accordion title="GCSV format (custom hardware)">
+    Any device that writes logs in the [GCSV format](/cameras/gcsv-format) is automatically supported. GCSV is Gyroflow's own standardized CSV-based log format and is the easiest way to add Gyroflow support to custom hardware.
+  </Accordion>
+</AccordionGroup>
+
+## Mounting considerations
+
+The quality of stabilization depends heavily on how the logger is attached to the camera.
+
+<Warning>
+  Any flex or movement between the gyro logger and the camera body will appear as noise in the stabilization. Mount the logger as rigidly as possible, directly on the camera hot shoe, cage, or body — not on a handle or rig arm that has independent motion.
+</Warning>
+
+- Use a rigid cold-shoe or screw mount rather than adhesive or rubber mounts
+- Minimize cable strain on the logger that could introduce micro-vibrations
+- Keep the logger as close to the camera's optical axis as practical
+- Record the physical orientation of the logger relative to the camera — you will need to enter this in Gyroflow
+
+## Loading an external gyro file
+
+<Steps>
+  <Step title="Open your video">
+    Load the camera footage in Gyroflow first. The video timeline and duration are established before the gyro file is loaded.
+  </Step>
+  <Step title="Load the gyro file">
+    Click **Open file** in the **Motion data** section and select your gyro log file. Gyroflow will parse the log and display the gyro chart.
+  </Step>
+  <Step title="Set IMU orientation">
+    In the **Motion data** section, set the **IMU orientation** to match how your logger was physically mounted on the camera. Enter the pitch, roll, and yaw offsets (in degrees) that describe the logger's orientation relative to the camera's axes.
+  </Step>
+  <Step title="Apply a low-pass filter if needed">
+    If the gyro chart shows high-frequency noise (vibration from motors, props, or wind), enable the **Low-pass filter** and set a cutoff frequency. A value around 50–80 Hz works well for most FPV footage.
+  </Step>
+  <Step title="Synchronize">
+    Because the gyro log and the video have independent clocks, you must synchronize them. See [Synchronization](/using/synchronization) for the full workflow.
+  </Step>
+</Steps>
+
+## IMU orientation
+
+The IMU orientation tells Gyroflow how the logger's X/Y/Z axes map to the camera's pitch, roll, and yaw axes. If the logger was mounted with the same orientation as the camera (connector facing the same direction as the lens, top of logger facing up), no adjustment is needed. Any other orientation requires a rotation offset.
+
+Gyroflow accepts orientation as a combination of axis remapping (e.g. `YxZ`) or as manual angle offsets. You can also rotate the gyro data after the fact — changes are applied in real time and visible in the gyro chart.

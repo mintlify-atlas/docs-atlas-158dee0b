@@ -1,0 +1,133 @@
+---
+title: "Installation"
+description: "Download and install Gyroflow on your platform"
+---
+
+Gyroflow runs on Windows, macOS, Linux, Android, and iOS. Choose your platform below.
+
+<Tabs>
+  <Tab title="Windows">
+    **Option 1 — Microsoft Store**
+
+    Install Gyroflow from the [Microsoft Store](https://apps.microsoft.com/store/detail/gyroflow/9NZG7T0JCG9H). Updates are handled automatically.
+
+    **Option 2 — Direct download**
+
+    1. Go to the [Releases page](https://github.com/gyroflow/gyroflow/releases) on GitHub.
+    2. Download `Gyroflow-windows64.zip`.
+    3. Extract the archive to any folder.
+    4. Run `Gyroflow.exe`.
+
+    <Warning>
+      If you see an error about `VCRUNTIME140.dll` or exit code `0xc0000142`, install the [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe) and try again.
+    </Warning>
+
+    <Note>
+      On Windows "N" editions, media playback components are not installed by default. Go to **Settings → Apps → Optional features → Add a feature** and enable **Media Feature Pack**.
+    </Note>
+
+    **System requirements:** Windows 10 64-bit, version 1809 or later.
+  </Tab>
+
+  <Tab title="macOS">
+    **Option 1 — App Store**
+
+    Install Gyroflow from the [Mac App Store](https://apps.apple.com/us/app/gyroflow/id6447994244). Updates are handled automatically.
+
+    **Option 2 — Direct download**
+
+    1. Go to the [Releases page](https://github.com/gyroflow/gyroflow/releases) on GitHub.
+    2. Download `Gyroflow-mac-universal.dmg`.
+    3. Open the `.dmg` file.
+    4. Drag **Gyroflow** to your Applications folder (or anywhere you prefer).
+
+    **Option 3 — Homebrew**
+
+    ```bash
+    brew install gyroflow
+    ```
+
+    To upgrade later:
+
+    ```bash
+    brew update && brew upgrade gyroflow
+    ```
+
+    **System requirements:** macOS 10.15 (Catalina) or later. Both Intel and Apple Silicon are supported natively.
+  </Tab>
+
+  <Tab title="Linux">
+    **Option 1 — tar.gz (recommended)**
+
+    1. Go to the [Releases page](https://github.com/gyroflow/gyroflow/releases) on GitHub.
+    2. Download `Gyroflow-linux64.tar.gz`.
+    3. Extract the archive:
+       ```bash
+       tar -xzf Gyroflow-linux64.tar.gz
+       ```
+    4. Run the application:
+       ```bash
+       ./Gyroflow
+       ```
+
+    **Option 2 — AppImage**
+
+    Download `Gyroflow-linux64.AppImage` from the [Releases page](https://github.com/gyroflow/gyroflow/releases). The AppImage is self-contained and should run on any distribution, but the `.tar.gz` package is preferred.
+
+    **Required packages**
+
+    Install these if Gyroflow does not start:
+
+    ```bash
+    sudo apt install libva2 libvdpau1 libasound2 libxkbcommon0 libpulse0 libc++-dev libvulkan1
+    ```
+
+    **GPU-specific packages**
+
+    Install the packages for your GPU to enable hardware acceleration:
+
+    <AccordionGroup>
+      <Accordion title="NVIDIA">
+        ```bash
+        sudo apt install nvidia-opencl-icd nvidia-vaapi-driver nvidia-vdpau-driver nvidia-egl-icd nvidia-vulkan-icd libnvcuvid1 libnvidia-encode1
+        ```
+      </Accordion>
+      <Accordion title="Intel">
+        ```bash
+        sudo apt install intel-media-va-driver i965-va-driver beignet-opencl-icd intel-opencl-icd
+        ```
+      </Accordion>
+      <Accordion title="AMD">
+        ```bash
+        sudo apt install mesa-vdpau-drivers mesa-va-drivers mesa-opencl-icd libegl-mesa0 mesa-vulkan-drivers
+        ```
+      </Accordion>
+    </AccordionGroup>
+
+    <Note>
+      Make sure your graphics drivers are up to date before running Gyroflow.
+    </Note>
+
+    **System requirements:** Debian 10+, Ubuntu 18.10+, CentOS 8.2+, or openSUSE 15.3+. Other distributions require glibc 2.28 or later (`ldd --version` to check). The AppImage has no minimum distribution requirement.
+  </Tab>
+
+  <Tab title="Android">
+    Install Gyroflow from [Google Play](https://play.google.com/store/apps/details?id=xyz.gyroflow).
+
+    **System requirements:** Android 6.0 or later.
+  </Tab>
+
+  <Tab title="iOS">
+    Install Gyroflow from the [App Store](https://apps.apple.com/us/app/gyroflow/id6447994244).
+
+    **System requirements:** iOS 14 or later.
+  </Tab>
+</Tabs>
+
+## Nightly builds
+
+The latest development version is published automatically at [https://gyroflow.xyz/devbuild/](https://gyroflow.xyz/devbuild/). Nightly builds include the newest features and fixes but may be less stable than official releases.
+
+<Warning>
+  Nightly builds are not recommended for production use. Use an official release for important projects.
+</Warning>

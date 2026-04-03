@@ -1,0 +1,281 @@
+---
+title: "CLI reference"
+description: "Command-line interface for automated batch processing"
+---
+
+Gyroflow includes a full command-line interface for automated and batch video stabilization. When any argument is provided (other than `--open`), Gyroflow runs in headless console mode without launching the GUI.
+
+## Synopsis
+
+```bash
+gyroflow [input...] [options]
+```
+
+## Arguments
+
+### Positional: `input`
+
+One or more input files to process. Gyroflow automatically detects the file type by extension:
+
+| Extension | Treated as |
+|-----------|-----------|
+| `.mp4`, `.mov`, `.mxf`, `.mkv`, `.webm`, `.insv`, `.png`, `.exr`, `.dng`, `.braw` | Video / image sequence |
+| `.json` | Lens profile |
+| `.gyroflow` (with `videofile` field) | Project file |
+| `.gyroflow` (without `videofile` field) | Preset file |
+
+## Options
+
+### Output control
+
+| Flag | Short | Type | Default | Description |
+|------|-------|------|---------|-------------|
+| `--overwrite` | `-f` | switch | `false` | Overwrite output file if it already exists |
+| `--suffix` | `-t` | string | `_stabilized` | Suffix appended to the output filename before the extension |
+| `--out-params` | `-p` | JSON string | — | Output encoding parameters (see [--out-params JSON](#--out-params-json)) |
+| `--export-project` | — | integer | `0` | Export a `.gyroflow` project file instead of rendering |
+| `--export-metadata` | — | `<type>:<path>` | — | Export metadata to a file instead of rendering |
+| `--export-metadata-fields` | — | JSON string | all fields | Fields to include in the metadata export |
+| `--export-stmap` | — | `<type>:<folder>` | — | Export an STmap instead of rendering |
+
+#### `--export-project` values
+
+| Value | Behavior |
+|-------|----------|
+| `1` | Default project file |
+| `2` | Project file with raw gyro data embedded |
+| `3` | Project file with processed gyro data embedded |
+| `4` | Video file + project file side-by-side |
+
+#### `--export-metadata` format
+
+Provide the argument as `<type>:<path>`, for example `3:camera.json`.
+
+| Type | Exported data |
+|------|--------------|
+| `1` | Full metadata |
+| `2` | Parsed metadata |
+| `3` | Camera data (gyroscope, accelerometer, quaternions, euler angles, zooming) |
+
+#### `--export-metadata-fields` default
+
+When `--export-metadata` type `3` is used, all fields are exported by default:
+
+```json
+{
+  "original": {
+    "gyroscope": true,
+    "accelerometer": true,
+    "quaternion": true,
+    "euler_angles": true
+  },
+  "stabilized": {
+    "quaternion": true,
+    "euler_angles": true
+  },
+  "zooming": {
+    "minimal_fovs": true,
+    "fovs": true,
+    "focal_length": true
+  }
+}
+```
+
+Pass a subset of these keys to limit the exported fields.
+
+#### `--export-stmap` format
+
+Provide the argument as `<type>:<folder>`, for example `1:C:/stmaps/`.
+
+| Type | Behavior |
+|------|----------|
+| `1` | Export a single representative frame |
+| `2` | Export STmaps for all frames |
+
+### Synchronization
+
+| Flag | Short | Type | Default | Description |
+|------|-------|------|---------|-------------|
+| `--sync-params` | `-s` | JSON string | — | Override synchronization parameters (see [--sync-params JSON](#--sync-params-json)) |
+| `--gyro-file` | `-g` | path | — | Path to an external gyro data file to use instead of embedded data |
+
+### Hardware
+
+| Flag | Short | Type | Default | Description |
+|------|-------|------|---------|-------------|
+| `--processing-device` | `-b` | integer | GUI setting | Processing device index for undistortion |
+| `--rendering-device` | `-r` | string | GUI setting | GPU type for encoding: `"nvidia"`, `"intel"`, `"amd"`, `"apple m"` |
+| `--no-gpu-decoding` | — | switch | `false` | Disable GPU-accelerated video decoding |
+
+### Queue and automation
+
+| Flag | Short | Type | Default | Description |
+|------|-------|------|---------|-------------|
+| `--parallel-renders` | `-j` | integer | `1` | Number of videos to render simultaneously |
+| `--when-done` | `-d` | integer | `0` | Action to perform after all renders complete |
+| `--watch` | — | path | — | Watch a folder and automatically process new files as they appear |
+| `--preset` | — | path or JSON | — | Apply a preset file (path) or inline preset (JSON string) to all input files |
+
+#### `--when-done` values
+
+| Value | Action |
+|-------|--------|
+| `0` | Do nothing (default) |
+| `1` | Shut down |
+| `2` | Reboot |
+| `3` | Sleep |
+| `4` | Hibernate |
+| `5` | Log out |
+
+### GUI and output
+
+| Flag | Short | Type | Default | Description |
+|------|-------|------|---------|-------------|
+| `--open` | — | path | — | Open a video or project file in the GUI instead of running CLI mode |
+| `--stdout-progress` | — | switch | `false` | Print rendering and sync progress lines to stdout (in addition to the progress bars) |
+| `--version` | — | switch | `false` | Print the application version and exit |
+
+---
+
+## --out-params JSON
+
+Pass encoding settings as a JSON string to `-p` / `--out-params`. Single quotes are converted to double quotes automatically, so you can use either style in your shell.
+
+<AccordionGroup>
+  <Accordion title="Codec and container">
+    | Key | Type | Default | Options |
+    |-----|------|---------|---------|
+    | `codec` | string | GUI setting | `"H.264/AVC"`, `"H.265/HEVC"`, `"ProRes"`, `"DNxHD"`, `"CineForm"`, `"EXR Sequence"`, `"PNG Sequence"`, `"AV1"` |
+    | `use_gpu` | boolean | GUI setting | `true`, `false` |
+    | `bitrate` | number | GUI setting | Target bitrate in Mbps, e.g. `150` |
+    | `pixel_format` | string | `""` | Pixel format string passed to FFmpeg, e.g. `"yuv420p"` |
+    | `encoder_options` | string | `""` | Additional encoder option string passed directly to FFmpeg |
+    | `keyframe_distance` | integer | `1` | Distance between keyframes in seconds |
+  </Accordion>
+
+  <Accordion title="Audio">
+    | Key | Type | Default | Options |
+    |-----|------|---------|---------|
+    | `audio` | boolean | `true` | Include audio in the output |
+    | `audio_codec` | string | `"AAC"` | `"AAC"`, `"PCM (s16le)"`, `"PCM (s16be)"`, `"PCM (s24le)"`, `"PCM (s24be)"` |
+  </Accordion>
+
+  <Accordion title="Interpolation">
+    | Key | Type | Default | Options |
+    |-----|------|---------|---------|
+    | `interpolation` | string | `"Lanczos4"` | `"Bilinear"`, `"Bicubic"`, `"Lanczos4"`, `"EWA: RobidouxSharp"`, `"EWA: Robidoux"`, `"EWA: Mitchell"`, `"EWA: Catmull-Rom"` |
+  </Accordion>
+
+  <Accordion title="Advanced output options">
+    | Key | Type | Default | Description |
+    |-----|------|---------|-------------|
+    | `preserve_other_tracks` | boolean | `false` | Preserve non-video, non-audio tracks (subtitles, data, etc.) |
+    | `pad_with_black` | boolean | `false` | Pad the output with black instead of cropping when using non-standard aspect ratios |
+    | `export_trims_separately` | boolean | `false` | Render each trim range as a separate output file |
+  </Accordion>
+</AccordionGroup>
+
+**Example:**
+
+```json
+{"codec": "H.265/HEVC", "use_gpu": true, "bitrate": 150, "audio": true, "interpolation": "Lanczos4"}
+```
+
+---
+
+## --sync-params JSON
+
+Override automatic gyro-to-video synchronization settings:
+
+<AccordionGroup>
+  <Accordion title="Search parameters">
+    | Key | Type | Default | Description |
+    |-----|------|---------|-------------|
+    | `initial_offset` | number | `0` | Initial time offset (ms) to start the sync search from |
+    | `initial_offset_inv` | boolean | `false` | Invert the initial offset direction |
+    | `search_size` | number | `5` | Search window size in seconds |
+    | `calc_initial_fast` | boolean | `false` | Use a fast (less precise) initial estimate before fine search |
+  </Accordion>
+
+  <Accordion title="Sync point configuration">
+    | Key | Type | Default | Description |
+    |-----|------|---------|-------------|
+    | `max_sync_points` | integer | `5` | Maximum number of sync points to compute |
+    | `every_nth_frame` | integer | `1` | Use every Nth frame for sync computation |
+    | `time_per_syncpoint` | number | `1` | Duration (seconds) of video analyzed per sync point |
+    | `auto_sync_points` | boolean | `true` | Automatically distribute sync points through the video |
+  </Accordion>
+
+  <Accordion title="Method selection">
+    | Key | Type | Default | Description |
+    |-----|------|---------|-------------|
+    | `of_method` | integer | `2` | Optical flow method index |
+    | `offset_method` | integer | `2` | Offset calculation method index |
+    | `processing_resolution` | integer | `720` | Resolution (vertical pixels) at which optical flow is computed. Lower values are faster. |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Usage examples
+
+```bash
+# Stabilize a single video with default settings
+gyroflow input.mp4
+
+# Overwrite the output if it exists
+gyroflow input.mp4 -f
+
+# Custom output suffix
+gyroflow input.mp4 -t "_gyroflow"
+
+# H.265 with GPU encoding at 150 Mbps
+gyroflow input.mp4 -p "{'codec': 'H.265/HEVC', 'use_gpu': true, 'bitrate': 150}"
+
+# ProRes with PCM audio
+gyroflow input.mp4 -p "{'codec': 'ProRes', 'audio_codec': 'PCM (s16le)'}"
+
+# Batch process three files in parallel
+gyroflow video1.mp4 video2.mp4 video3.mp4 -j 3
+
+# Apply a preset to all inputs
+gyroflow video1.mp4 video2.mp4 --preset my_preset.gyroflow
+
+# Inline preset as JSON
+gyroflow input.mp4 --preset "{'version': 2, 'stabilization': {'fov': 1.5}}"
+
+# Use an external gyro file
+gyroflow input.mp4 -g flight.bbl
+
+# Watch a folder for new files and process them automatically
+gyroflow --watch /path/to/footage
+
+# Export only the project file (no render)
+gyroflow input.mp4 --export-project 1
+
+# Export camera metadata to a JSON file
+gyroflow input.mp4 --export-metadata "3:camera.json"
+
+# Export STmap for all frames
+gyroflow input.mp4 --export-stmap "2:/path/to/stmaps/"
+
+# Print progress to stdout for scripting
+gyroflow input.mp4 --stdout-progress
+
+# Open a file in the GUI
+gyroflow --open project.gyroflow
+
+# Shut down the machine when done
+gyroflow input.mp4 -d 1
+
+# Print version
+gyroflow --version
+```
+
+<Note>
+The `--watch` mode keeps Gyroflow running and processes new files as they are written into the folder. It monitors subdirectories as well and waits for files to finish writing before adding them to the queue.
+</Note>
+
+<Tip>
+When scripting, use `--stdout-progress` to receive machine-readable progress lines. Each line is prefixed with the hex job ID: `[00000001] Rendering progress: 120/3600 frames (3.3%) ETA 45.0s`
+</Tip>

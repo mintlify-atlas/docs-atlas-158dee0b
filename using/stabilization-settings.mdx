@@ -1,0 +1,201 @@
+---
+title: "Stabilization settings"
+description: "Tuning smoothness, FOV, horizon lock, and rolling shutter correction"
+---
+
+The Stabilization panel on the right side of the Gyroflow interface controls every aspect of how the stabilizer processes motion data and transforms the video. All changes apply in real time to the preview.
+
+---
+
+## Stabilization on/off
+
+The `stab_enabled` flag toggles stabilization entirely. Use the **S** shortcut key to flip this while watching the preview — comparing raw and stabilized footage is the fastest way to judge whether your settings are working.
+
+When disabled, Gyroflow still applies lens distortion correction (if a lens profile is loaded) but does not apply any motion smoothing or crop.
+
+---
+
+## Smoothing algorithm
+
+Gyroflow offers four smoothing algorithms. Select one from the dropdown at the top of the Stabilization panel.
+
+<Tabs>
+  <Tab title="Default (Adaptive)">
+    **Algorithm index 1 in source: `DefaultAlgo`**
+
+    The recommended algorithm for most footage. It is velocity-adaptive: at low camera velocities it uses a long smoothing window (up to `max_smoothness` seconds), and at high velocities it drops to `alpha_0_1s` seconds. This means intentional fast pans are followed with minimal lag while slow drifts are smoothed out heavily.
+
+    A second smoothing pass runs on the residual distance between raw and first-pass quaternions, which further reduces wobble without over-smoothing fast moves.
+
+    **Parameters:**
+
+    | Parameter | Key | Default | Description |
+    |-----------|-----|---------|-------------|
+    | Smoothness | `SmoothingParamSmoothness` | 0.5 | Overall smoothing level. Scale factor applied to the 500 °/s reference velocity used to normalize motion. |
+    | Pitch smoothness | `SmoothingParamPitch` | 0.5 | Per-axis smoothness for pitch (when Per axis is enabled). |
+    | Yaw smoothness | `SmoothingParamYaw` | 0.5 | Per-axis smoothness for yaw. |
+    | Roll smoothness | `SmoothingParamRoll` | 0.5 | Per-axis smoothness for roll. |
+    | Per axis | — | off | Enables separate pitch/yaw/roll sliders instead of a single smoothness value. |
+    | Max smoothness | `SmoothingParamTimeConstant` | 1.0 s | Maximum smoothing time constant applied at zero velocity. |
+    | Max smoothness at high velocity | `SmoothingParamTimeConstant2` | 0.1 s | Minimum time constant applied at maximum velocity. |
+    | Only within trim range | — | on | Restricts smoothing calculation to the trimmed region. |
+
+    All parameters in this table are keyframeable.
+  </Tab>
+  <Tab title="Plain 3D">
+    **Algorithm index 2 in source: `Plain`**
+
+    A simple bidirectional low-pass filter applied to the quaternion sequence. The single `time_constant` parameter (default 0.25 s, keyframed as `SmoothingParamTimeConstant`) controls the RC filter cutoff. Shorter values follow motion more closely; longer values produce a floatier, more cinematic look.
+
+    Plain 3D does not adapt to velocity. It is predictable and useful when you want a fixed amount of smoothing regardless of camera speed.
+  </Tab>
+  <Tab title="Fixed camera">
+    **Algorithm index 3 in source: `Fixed`**
+
+    Locks the camera to a fixed orientation computed from the average of the gyro data. Removes all rotation — useful for timelapse and very slow-moving shots where you want a perfectly locked frame.
+  </Tab>
+  <Tab title="None">
+    **Algorithm index 0 in source: `None`**
+
+    No smoothing is applied. The camera follows the raw gyro orientation with no lag. Combined with a lens profile this effectively only does lens distortion correction and rolling shutter correction, with no stabilization.
+  </Tab>
+</Tabs>
+
+---
+
+## Horizon lock
+
+Horizon lock rotates the output so that the horizon line stays level even when the camera rolls.
+
+<AccordionGroup>
+  <Accordion title="Lock amount (horizonlockpercent)">
+    How strongly horizon leveling is applied, 0–100 %. At 100 % the horizon is perfectly level at all times. At 0 % it has no effect. Values between allow partial leveling. This parameter is keyframeable as `LockHorizonAmount`.
+  </Accordion>
+  <Accordion title="Roll correction (horizonroll)">
+    A static roll offset in degrees added after horizon leveling. Use this to correct for a camera that is not perfectly level when horizon lock is at 100 %. Keyframeable as `LockHorizonRoll`. Adjustable with the `E` / `R` shortcut keys (±0.5° per press; `Ctrl` for ±0.1°, `Shift` for ±5°).
+  </Accordion>
+  <Accordion title="Pitch lock (lock_pitch / horizonpitch)">
+    When enabled, fixes the pitch angle to `horizonpitch` degrees instead of following the camera's natural pitch. Useful for top-down shots or fixed-angle aerials. Keyframeable as `LockHorizonPitchEnabled` and `LockHorizonPitch`.
+  </Accordion>
+  <Accordion title="Automatic lock">
+    When enabled, horizon lock temporarily releases during fast roll maneuvers (such as barrel rolls or banking turns). The release threshold is `turn_threshold` (°/s), the transition smoothing is `turn_smoothing_ms` (ms), and `turn_multiplier` scales how much tilt is permitted during the turn. A tilt acceleration limit (`tilt_accel_limit`) can cap how fast the tilt changes.
+
+    This prevents horizon lock from fighting intentional aerobatic moves.
+  </Accordion>
+</AccordionGroup>
+
+<Tip>
+For FPV footage with frequent rolls, use Automatic lock with a `turn_threshold` of around 5 °/s. This keeps horizon leveling during straight flight while releasing it for rolls.
+</Tip>
+
+---
+
+## Field of view (FOV)
+
+The FOV slider (`fov` parameter, default 1.0) zooms the output in or out relative to the maximum stable crop.
+
+- **1.0** — standard crop. The output fills to the widest possible stable area.
+- **Values > 1.0** — zooms out, revealing more of the sensor but potentially showing black or repeated-pixel borders when motion is large.
+- **Values < 1.0** — zooms in further, hiding any border artifacts.
+
+<Note>
+FOV interacts with the cropping mode. With **Adaptive zoom** active, the FOV slider shifts the zoom baseline; with **No crop** the FOV directly controls how much you zoom in.
+</Note>
+
+---
+
+## Lens correction amount
+
+`lens_correction_amount` (0–100 %, default 100 %) controls how much of the lens distortion from the profile is removed. At 100 % the undistortion is full; at 0 % no distortion correction is applied. Values between allow a partially uncorrected look that can reduce the black corners that appear with wide-angle fisheye lenses when the FOV is set to 1.0.
+
+---
+
+## Rolling shutter correction
+
+CMOS sensors read out line by line from top to bottom. During fast movement this causes the "jello" or skewed-edge effect. Gyroflow corrects this using the gyro data if you specify the readout time.
+
+| Field | Description |
+|-------|-------------|
+| `frame_readout_time` | Time in milliseconds for the sensor to read one full frame. Set this to the value in your camera's spec sheet, or use the estimated value from the Calibrator. |
+| `frame_readout_direction` | Direction the sensor scans: `TopToBottom` (default), `BottomToTop`, `LeftToRight`, or `RightToLeft`. |
+
+<Tip>
+If you are using the **rs-sync** offset method, set rolling shutter values before running synchronization. The rs-sync algorithm uses this information to improve sync accuracy.
+</Tip>
+
+---
+
+## Adaptive zoom and cropping modes
+
+The **Cropping mode** dropdown controls how Gyroflow handles the varying crop boundary caused by camera motion.
+
+<Tabs>
+  <Tab title="No crop (adaptive_zoom_window = 0)">
+    The output uses a fixed crop based on the minimum stable area across the entire clip. No dynamic zoom occurs. Black borders or repeated pixels may appear at the edges if the motion exceeds the crop.
+  </Tab>
+  <Tab title="Adaptive zoom">
+    `adaptive_zoom_window` is set to a positive value (default 4 s). Gyroflow computes the smallest crop required over a rolling window of that duration and smoothly zooms to match it. This eliminates black borders while keeping the zoom changes gradual enough to be invisible.
+
+    The **Zooming speed** keyframe type (`ZoomingSpeed`) controls the time constant of the zoom transitions.
+  </Tab>
+  <Tab title="Static crop (adaptive_zoom_window = −1)">
+    A single fixed crop is calculated from the average of all per-frame minimal crops. This is tighter than "No crop" but looser than "Adaptive zoom" with a short window. The result is a stable fixed crop with no dynamic zooming.
+  </Tab>
+</Tabs>
+
+**Zoom limit (`max_zoom`)**
+
+Sets the maximum allowed zoom level as a percentage (default 130 %). Adaptive zoom will not zoom in more than this value even if the motion requires it. Black borders appear beyond the limit rather than zooming further.
+
+**Zooming center offset**
+
+`adaptive_zoom_center_offset` (X and Y, each 0–100 %) shifts the center of the zoom calculation. Useful for clips where the subject is consistently off-center and you want to bias the crop toward that region. Both axes are keyframeable as `ZoomingCenterX` and `ZoomingCenterY`.
+
+---
+
+## Additional rotation
+
+Three sliders (pitch, roll, yaw) add a static rotation on top of the stabilized output.
+
+| Parameter | Keyframe type |
+|-----------|--------------|
+| Pitch (`additional_rotation[1]`) | `AdditionalRotationY` |
+| Roll (`additional_rotation[2]`) | `AdditionalRotationZ` |
+| Yaw (`additional_rotation[0]`) | `AdditionalRotationX` |
+
+These are also available as 3D translation offsets (`additional_translation`), keyframeable as `AdditionalTranslationX/Y/Z`.
+
+Use the rotation sliders to re-frame vertical (portrait) video shot in landscape, or to correct for a camera that is mounted at a fixed angle.
+
+---
+
+## Video speed
+
+The `video_speed` parameter (keyframe type `VideoSpeed`) slows down or speeds up the output video. When video speed is not 1.0, audio export is disabled.
+
+Two checkboxes control whether speed changes affect other parameters:
+
+- **Video speed affects smoothing** — when the video slows down, the smoothing window is proportionally extended so the result still looks natural.
+- **Video speed affects zooming** — scales the adaptive zoom time constant with speed.
+- **Video speed affects zooming limit** — also scales the zoom limit with speed.
+
+---
+
+## Background fill modes
+
+When the stabilized frame does not fill the output rectangle (for example, with No crop at high motion), Gyroflow fills the empty area using one of four modes controlled by `background_mode`:
+
+| Mode | Value | Description |
+|------|-------|-------------|
+| `SolidColor` | 0 | Fill with the background color (default: black). |
+| `RepeatPixels` | 1 | Repeat the nearest edge pixel outward. |
+| `MirrorPixels` | 2 | Mirror the image at the edge. |
+| `MarginWithFeather` | 3 | Add a margin filled with the edge pixels and blend with a feather. Controlled by `background_margin` (`BackgroundMargin` keyframe) and `background_margin_feather` (`BackgroundFeather` keyframe). |
+
+---
+
+## Integration methods
+
+When using the full stabilization mode (not the None algorithm), you can select the quaternion integration method used to combine the smoothed gyro data into a warp map. The default works well; alternatives are provided for specialized use cases such as underwater footage or cameras with unusual gyro configurations.
+
+The list of available methods is shown in the **Stabilization** panel under the horizon lock section. The selected method is saved as `horizon_lock_integration_method` in the project file.

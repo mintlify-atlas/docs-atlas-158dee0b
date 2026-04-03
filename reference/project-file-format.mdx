@@ -1,0 +1,216 @@
+---
+title: "Project file format"
+description: "The .gyroflow project file format reference"
+---
+
+A `.gyroflow` file is a JSON document that captures every setting needed to reproduce a stabilization result. It acts as both a **project file** (tied to a specific video) and a **preset file** (reusable settings with no video reference).
+
+## Two modes of use
+
+| Mode | Distinguishing field | Purpose |
+|------|---------------------|---------|
+| Project file | `videofile` present | Stores all settings for one specific video, including gyro data and sync offsets |
+| Preset file | No `videofile` field | Stores reusable stabilization settings to apply to multiple videos |
+
+Gyroflow automatically detects which mode applies by checking whether `videofile` is present in the JSON.
+
+## Loading a project file
+
+<Tabs>
+  <Tab title="GUI">
+    Drag and drop a `.gyroflow` file onto the Gyroflow window, or use **File → Open**.
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    # Open in the GUI
+    gyroflow --open project.gyroflow
+
+    # Process via CLI (project file as input)
+    gyroflow project.gyroflow
+    ```
+  </Tab>
+</Tabs>
+
+## Top-level fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `version` | integer | Project file format version. Current version: `2` |
+| `videofile` | string | Absolute or relative path to the source video. Omit to create a preset |
+| `fps` | number | Video frame rate |
+| `frame_count` | integer | Total number of frames in the video |
+| `duration_ms` | number | Video duration in milliseconds |
+| `image_sequence_fps` | number | Frame rate when the source is an image sequence |
+| `image_sequence_start` | integer | Starting frame index for image sequences |
+
+## Stabilization settings
+
+Stored under the `stabilization` key.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `fov` | number | `1.0` | Field of view scale. Values above `1.0` zoom out (show more); values below `1.0` zoom in |
+| `adaptive_zoom_window` | number | `4.0` | Duration in seconds over which adaptive zoom is smoothed |
+| `adaptive_zoom_center_offset` | [number, number] | `[0, 0]` | Horizontal and vertical center offset for adaptive zoom |
+| `adaptive_zoom_method` | integer | `1` | Adaptive zoom algorithm variant |
+| `smoothing_method` | integer | — | Index of the smoothing algorithm to use |
+| `smoothing_params` | object | — | Key/value map of parameters for the selected smoothing algorithm |
+| `lens_correction_amount` | number | `1.0` | Strength of lens distortion correction (0.0 = none, 1.0 = full) |
+| `frame_readout_time` | number | `0.0` | Rolling shutter readout time in milliseconds |
+| `frame_readout_direction` | string | `"TopToBottom"` | Rolling shutter direction: `"TopToBottom"`, `"BottomToTop"`, `"LeftToRight"`, `"RightToLeft"` |
+| `video_rotation` | number | `0.0` | Additional video rotation in degrees |
+| `additional_rotation` | [number, number, number] | `[0, 0, 0]` | Extra pitch, roll, yaw rotation applied after stabilization |
+| `additional_translation` | [number, number, number] | `[0, 0, 0]` | Extra X, Y, Z translation |
+| `stab_enabled` | boolean | `true` | Enable or disable stabilization |
+| `background_mode` | integer | `0` | Fill mode for empty border areas: `0`=solid color, `1`=repeat pixels, `2`=mirror pixels, `3`=margin with feather |
+| `background` | [number, number, number, number] | `[0,0,0,0]` | RGBA color for solid background fill |
+| `video_speed` | number | `1.0` | Playback speed multiplier |
+| `trim_ranges` | array | `[]` | Array of `[start, end]` pairs (0.0–1.0) defining trim ranges |
+
+## Lens profile
+
+Stored under the `lens` key. Contains the calibration data for the camera/lens combination.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `camera_matrix` | array | 3×3 intrinsic camera matrix |
+| `distortion_coeffs` | array | Lens distortion coefficients |
+| `calib_dimension` | object | Width and height of the calibration frame |
+| `identifier` | string | Unique camera/lens identifier string |
+| `profile_notes` | string | Human-readable notes about the lens profile |
+
+## Gyro data
+
+Stored under the `gyro` key.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `filepath` | string | Path to external gyro source file (if not embedded in the video) |
+| `rotation` | object | Gyroscope orientation correction (pitch, roll, yaw) |
+| `imu_orientation` | string | IMU mounting orientation string |
+| `integration_method` | integer | Quaternion integration algorithm index |
+| `low_pass_filter` | number | Gyro low-pass filter cutoff frequency (Hz) |
+
+## Sync offsets
+
+Stored under the `offsets` key as a map of video timestamps (in microseconds) to gyro offset values (in milliseconds):
+
+```json
+{
+  "offsets": {
+    "0": 12.5,
+    "5000000": 13.1,
+    "10000000": 12.8
+  }
+}
+```
+
+## Keyframes
+
+Stored under the `keyframes` key as a map of parameter names to arrays of `[timestamp_us, value]` pairs. Keyframes allow any parameter to be animated over time.
+
+```json
+{
+  "keyframes": {
+    "VideoSpeed": [
+      [0, 1.0],
+      [5000000, 0.5],
+      [10000000, 1.0]
+    ]
+  }
+}
+```
+
+## Output settings
+
+Stored under the `output` key.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `codec` | string | Output codec name, e.g. `"H.265/HEVC"` |
+| `bitrate` | number | Target bitrate in Mbps |
+| `use_gpu` | boolean | Use GPU-accelerated encoding |
+| `audio` | boolean | Include audio track |
+| `pixel_format` | string | FFmpeg pixel format string |
+| `interpolation` | string | Pixel interpolation method |
+| `preserve_other_tracks` | boolean | Preserve non-AV tracks |
+
+## Minimal preset example
+
+A preset is a `.gyroflow` file without a `videofile` field. It can be applied to any video using the `--preset` CLI flag or by drag-dropping it onto the Gyroflow window.
+
+```json
+{
+  "version": 2,
+  "stabilization": {
+    "fov": 1.5,
+    "adaptive_zoom_window": 4.0,
+    "smoothing_method": 1,
+    "smoothing_params": {
+      "smoothness": 0.5
+    }
+  }
+}
+```
+
+## Applying a preset to multiple files
+
+```bash
+# Apply a preset file to a batch of videos
+gyroflow video1.mp4 video2.mp4 video3.mp4 --preset my_settings.gyroflow
+
+# Apply an inline preset
+gyroflow *.mp4 --preset "{'version': 2, 'stabilization': {'fov': 1.2}}"
+```
+
+<Note>
+When a `.gyroflow` file is passed as a positional `input` argument and it contains a `videofile` field, it is treated as a project file and the referenced video is rendered. When `videofile` is absent, the file is treated as a preset and applied to all other input videos.
+</Note>
+
+<Tip>
+Use the GUI's **Export → Export preset** option to generate a preset file from your current settings. This is the easiest way to create reusable presets without writing JSON by hand.
+</Tip>
+
+## Full project file example
+
+```json
+{
+  "version": 2,
+  "videofile": "/path/to/video.mp4",
+  "fps": 59.94,
+  "frame_count": 3596,
+  "duration_ms": 59966.6,
+  "stabilization": {
+    "fov": 1.0,
+    "adaptive_zoom_window": 4.0,
+    "smoothing_method": 1,
+    "smoothing_params": {
+      "smoothness": 0.5
+    },
+    "lens_correction_amount": 1.0,
+    "frame_readout_time": 15.28,
+    "stab_enabled": true
+  },
+  "lens": {
+    "identifier": "GoPro HERO 11 Black 4K 16:9 Linear",
+    "camera_matrix": [[1000, 0, 960], [0, 1000, 540], [0, 0, 1]],
+    "distortion_coeffs": [-0.3, 0.1, 0.0, 0.0],
+    "calib_dimension": {"w": 1920, "h": 1080}
+  },
+  "gyro": {
+    "imu_orientation": "xyz",
+    "integration_method": 1,
+    "low_pass_filter": 50.0
+  },
+  "offsets": {
+    "0": 12.5
+  },
+  "output": {
+    "codec": "H.265/HEVC",
+    "bitrate": 80,
+    "use_gpu": true,
+    "audio": true,
+    "interpolation": "Lanczos4"
+  }
+}
+```

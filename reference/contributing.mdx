@@ -1,0 +1,293 @@
+---
+title: "Contributing"
+description: "How to build Gyroflow from source and contribute"
+---
+
+Contributions of all kinds are welcome — bug fixes, new features, documentation improvements, and translations. This page covers building Gyroflow from source and the contribution workflow.
+
+## Prerequisites
+
+All platforms require:
+
+- **Rust** (latest stable) from [rustup.rs](https://rustup.rs/)
+- **Just** build system: `cargo install --force just`
+- **Git**
+
+Platform-specific prerequisites are listed in each tab below.
+
+## Building from source
+
+<Tabs>
+  <Tab title="Windows">
+    <Steps>
+      <Step title="Install prerequisites">
+        Make sure `git`, `7z`, and PowerShell are available. If you have never run PowerShell scripts before, open PowerShell as Administrator and run:
+        ```powershell
+        Set-ExecutionPolicy RemoteSigned
+        ```
+        When installing the C++ build tools through the Visual Studio Installer, make sure to include the **English language pack**.
+      </Step>
+      <Step title="Install Rust">
+        Download and run the installer from [rustup.rs](https://rustup.rs/).
+      </Step>
+      <Step title="Install Just">
+        ```bash
+        cargo install --force just
+        ```
+      </Step>
+      <Step title="Clone the repository">
+        ```bash
+        git clone https://github.com/gyroflow/gyroflow.git
+        cd gyroflow
+        ```
+      </Step>
+      <Step title="Install dependencies">
+        ```bash
+        just install-deps
+        ```
+      </Step>
+      <Step title="Compile and run">
+        ```bash
+        just run
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="macOS">
+    <Steps>
+      <Step title="Install prerequisites">
+        Make sure `git` and `brew` (Homebrew) are installed.
+      </Step>
+      <Step title="Install Rust">
+        Download and run the installer from [rustup.rs](https://rustup.rs/).
+      </Step>
+      <Step title="Install Just">
+        ```bash
+        cargo install --force just
+        ```
+      </Step>
+      <Step title="Clone the repository">
+        ```bash
+        git clone https://github.com/gyroflow/gyroflow.git
+        cd gyroflow
+        ```
+      </Step>
+      <Step title="Install dependencies">
+        ```bash
+        just install-deps
+        ```
+      </Step>
+      <Step title="Run once with deploy (first time only)">
+        The first run requires a one-time deploy step to set up macOS-specific bundle resources:
+        ```bash
+        just deploy
+        ```
+      </Step>
+      <Step title="Compile and run">
+        After the initial deploy, use this for all subsequent runs:
+        ```bash
+        just run
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="Linux">
+    <Steps>
+      <Step title="Install prerequisites">
+        Make sure `git`, `7z`, and `python` are available. The install scripts use `apt` by default — adjust the scripts inside `_scripts/` if you are on a different distribution.
+      </Step>
+      <Step title="Install Rust">
+        Download and run the installer from [rustup.rs](https://rustup.rs/).
+      </Step>
+      <Step title="Install Just">
+        ```bash
+        cargo install --force just
+        ```
+      </Step>
+      <Step title="Clone the repository">
+        ```bash
+        git clone https://github.com/gyroflow/gyroflow.git
+        cd gyroflow
+        ```
+      </Step>
+      <Step title="Install dependencies">
+        ```bash
+        just install-deps
+        ```
+      </Step>
+      <Step title="Compile and run">
+        ```bash
+        just run
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="Android">
+    <Steps>
+      <Step title="Install prerequisites">
+        Android builds are currently supported on **Windows only**. You need `git`, `7z`, a working PowerShell, and the Android SDK and NDK (r23c).
+      </Step>
+      <Step title="Install Rust">
+        Download and run the installer from [rustup.rs](https://rustup.rs/).
+      </Step>
+      <Step title="Install Just">
+        ```bash
+        cargo install --force just
+        ```
+      </Step>
+      <Step title="Clone the repository">
+        ```bash
+        git clone https://github.com/gyroflow/gyroflow.git
+        cd gyroflow
+        ```
+      </Step>
+      <Step title="Configure Android SDK/NDK paths">
+        Update the SDK and NDK paths in `_scripts/android.just` to match your local installation.
+      </Step>
+      <Step title="Install Android dependencies">
+        ```bash
+        just android install-deps
+        ```
+      </Step>
+      <Step title="Build and install on device">
+        ```bash
+        just android deploy
+        ```
+      </Step>
+    </Steps>
+
+    <Warning>
+      Android support is not fully stable. The app can be built and runs, but some features may be incomplete.
+    </Warning>
+  </Tab>
+
+  <Tab title="iOS">
+    <Steps>
+      <Step title="Install prerequisites">
+        Make sure `git` and `brew` are installed.
+      </Step>
+      <Step title="Install Rust">
+        Download and run the installer from [rustup.rs](https://rustup.rs/).
+      </Step>
+      <Step title="Install Just">
+        ```bash
+        cargo install --force just
+        ```
+      </Step>
+      <Step title="Clone the repository">
+        ```bash
+        git clone https://github.com/gyroflow/gyroflow.git
+        cd gyroflow
+        ```
+      </Step>
+      <Step title="Install iOS dependencies">
+        ```bash
+        just ios install-deps
+        ```
+      </Step>
+      <Step title="Configure signing">
+        Update your Team ID, signing keys, and provisioning profiles in `_scripts/ios.just`.
+      </Step>
+      <Step title="Build and run on device">
+        ```bash
+        just ios run
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Development environment
+
+The recommended setup is **Visual Studio Code** with the [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) extension for Rust code.
+
+For working with QML (the UI layer), use **Qt Creator** — it provides auto-complete and syntax highlighting for QML files.
+
+### UI live reload
+
+Gyroflow supports hot-reloading QML files during development. To enable it, set `live_reload = true` in `src/gyroflow.rs`. With live reload enabled, any change to a `.qml` file is reflected in the running app immediately without restarting.
+
+## Code structure overview
+
+| Module | Description |
+|--------|-------------|
+| `src/ui/` | All QML UI files |
+| `src/controller.rs` | QML ↔ core bridge |
+| `src/core/` | Pure Rust stabilization engine (no Qt/FFmpeg/OpenCV) |
+| `src/core/gpu/` | OpenCL and wgpu GPU undistortion |
+| `src/core/gyro_source.rs` | Gyroscope data loading and parsing |
+| `src/core/smoothing/` | Smoothing algorithm implementations |
+| `src/core/synchronization/` | Gyro-to-video sync algorithms |
+| `src/core/calibration/` | Lens calibration (requires OpenCV) |
+| `src/rendering/` | FFmpeg-based encode/decode |
+| `src/qt_gpu/` | Zero-copy GPU preview (Qt RHI + GLSL) |
+| `src/cli.rs` | CLI implementation |
+| `src/gyroflow.rs` | Main entry point |
+
+## How to contribute
+
+<Steps>
+  <Step title="Read the documentation">
+    Before implementing something, check the [documentation](https://docs.gyroflow.xyz) and search [existing issues](https://github.com/gyroflow/gyroflow/issues) to avoid duplicating effort.
+  </Step>
+  <Step title="Open an issue (for features)">
+    If you are adding a new feature, open an issue first to discuss it with the maintainers. This avoids wasted effort if the feature doesn't fit the project's direction.
+  </Step>
+  <Step title="Fork and build">
+    Fork the repository on GitHub, then follow the build steps above to get a working local environment.
+  </Step>
+  <Step title="Implement your change">
+    Make your changes, following the existing code style. The core library (`src/core/`) must remain free of Qt, FFmpeg, and OpenCV dependencies.
+  </Step>
+  <Step title="Test thoroughly">
+    Test your change with real footage. If your change affects stabilization output, compare results before and after.
+  </Step>
+  <Step title="Open a pull request">
+    Open a pull request on GitHub. Someone from the team will review it and merge it if it meets the project's standards.
+  </Step>
+</Steps>
+
+### Reporting bugs
+
+When reporting a bug, include:
+
+- Gyroflow version
+- Operating system and version
+- GPU model and driver version
+- Steps to reproduce the issue
+- The `.gyroflow` project file if applicable
+- Log output (available from the app's log viewer)
+
+Open issues at [github.com/gyroflow/gyroflow/issues](https://github.com/gyroflow/gyroflow/issues).
+
+### Legal notice
+
+By contributing to Gyroflow, you confirm that you have authored 100% of the contributed content, that you hold the necessary rights, and that the content may be provided under the project's GPLv3 license.
+
+## Translations
+
+Gyroflow uses [Crowdin](https://crowdin.com/project/gyroflow) for translations. If you want to add or improve a translation, visit the project page and contribute there — no coding required.
+
+Current languages include English, Chinese (Simplified and Traditional), Czech, Danish, Finnish, French, German, Greek, Italian, Japanese, Korean, Norwegian, Polish, Portuguese, Russian, Spanish, Turkish, Ukrainian, and more.
+
+## Community
+
+<CardGroup cols={2}>
+  <Card title="Discord" icon="discord" href="https://discord.gg/YaUtNpWTUh">
+    The best place to ask questions, discuss development, and get support from the team and community.
+  </Card>
+  <Card title="GitHub Issues" icon="github" href="https://github.com/gyroflow/gyroflow/issues">
+    Report bugs, request features, or browse existing discussions.
+  </Card>
+</CardGroup>
+
+## Learning resources
+
+If you are new to Rust or QML, these resources will help you get started:
+
+- [The Rust Book](https://doc.rust-lang.org/book/) — the official introduction to Rust
+- [Rust cheat sheet](https://cheats.rs/) — quick reference for Rust syntax
+- [QML Book by The Qt Company](https://www.qt.io/product/qt6/qml-book) — introduction to QML for UI development

@@ -1,0 +1,120 @@
+---
+title: "Adobe Premiere & After Effects plugin"
+description: "Using the Gyroflow plugin in Adobe Premiere Pro and After Effects"
+---
+
+The Gyroflow Adobe plugin applies gyroscope-based stabilization non-destructively in Premiere Pro and After Effects. Like the OpenFX plugin, it reads a `.gyroflow` project file created in the Gyroflow app and computes the stabilization warp at render time — no transcoding required.
+
+- **Source:** [github.com/gyroflow/gyroflow-plugins](https://github.com/gyroflow/gyroflow-plugins)
+- **Supported platforms:** Windows, macOS
+- **Supported apps:** Adobe Premiere Pro, Adobe After Effects
+
+## Installation
+
+### Option 1: install from within Gyroflow
+
+Open the Gyroflow app and go to **Menu → Video editor plugins**. If any Adobe app is detected on your system the plugin manager will show the current installed version and let you install or update with one click.
+
+### Option 2: install manually
+
+<Steps>
+  <Step title="Download the plugin">
+    Go to the [gyroflow-plugins releases page](https://github.com/gyroflow/gyroflow-plugins/releases) and download the package for your platform:
+
+    - **Windows:** `Gyroflow-Adobe-windows.aex`
+    - **macOS:** `Gyroflow-Adobe-macos.zip`
+  </Step>
+  <Step title="Copy to the Adobe plug-ins directory">
+    Place the plugin file in the shared Adobe MediaCore plug-ins directory:
+
+    | Platform | Path |
+    |----------|------|
+    | Windows | `C:\Program Files\Adobe\Common\Plug-ins\7.0\MediaCore\` |
+    | macOS | `/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/` |
+
+    On macOS, extract the zip first and copy the resulting `Gyroflow.plugin` bundle to the directory. Administrator privileges may be required.
+  </Step>
+  <Step title="Restart Premiere Pro or After Effects">
+    Close and reopen the Adobe application so it discovers the new plug-in.
+  </Step>
+</Steps>
+
+## Workflow
+
+<Tabs>
+  <Tab title="Premiere Pro">
+    <Steps>
+      <Step title="Stabilize in the Gyroflow app">
+        Open your footage in the Gyroflow app, sync the gyro data, configure stabilization, and save a `.gyroflow` project file. Leave the original video file in place.
+      </Step>
+      <Step title="Import original footage into Premiere Pro">
+        Import the same original, unstabilized file into your Premiere Pro project. Do not import the `.gyroflow` file.
+      </Step>
+      <Step title="Place the clip on the timeline">
+        Add the clip to a sequence as normal.
+      </Step>
+      <Step title="Apply the Gyroflow effect">
+        Open the **Effects** panel, search for **Gyroflow**, and drag the effect onto your clip. You can also find it under **Video Effects → Gyroflow**.
+      </Step>
+      <Step title="Set the project file path">
+        In the **Effect Controls** panel, locate the **Project file** parameter. Click the folder icon and select your `.gyroflow` file. The effect loads the gyro data and applies stabilization immediately in the preview.
+      </Step>
+      <Step title="Export">
+        Export the sequence using Adobe Media Encoder or File → Export. The Gyroflow stabilization is applied during the export render.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="After Effects">
+    <Steps>
+      <Step title="Stabilize in the Gyroflow app">
+        Open your footage in the Gyroflow app, sync the gyro data, configure stabilization, and save a `.gyroflow` project file.
+      </Step>
+      <Step title="Import original footage into After Effects">
+        Import the original, unstabilized video file into your After Effects project.
+      </Step>
+      <Step title="Add footage to a composition">
+        Create a composition and add the footage layer as normal.
+      </Step>
+      <Step title="Apply the Gyroflow effect">
+        With the footage layer selected, go to **Effect → Gyroflow → Gyroflow Stabilizer**, or search for **Gyroflow** in the **Effects & Presets** panel and drag it onto the layer.
+      </Step>
+      <Step title="Set the project file path">
+        In the **Effect Controls** panel, click the folder icon next to **Project file** and select your `.gyroflow` file.
+      </Step>
+      <Step title="Render">
+        Add the composition to the render queue or use Adobe Media Encoder to export. Stabilization is computed at render time.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Plugin parameters
+
+| Parameter | Description |
+|-----------|-------------|
+| **Project file** | Path to the `.gyroflow` project file |
+| **Smoothness** | Override the smoothing strength |
+| **Lens correction** | Scale the lens undistortion amount |
+| **Zoom** | Override the adaptive zoom level |
+| **Stabilization speed** | Adjust the temporal smoothing |
+| **Input rotation** | Apply an additional fixed rotation |
+
+<Note>
+  Parameter changes in Premiere Pro or After Effects do not write back to the `.gyroflow` file. To change gyro sync, calibration, or other core settings, edit the project in the Gyroflow app and save it.
+</Note>
+
+## GPU acceleration
+
+The Gyroflow Adobe plugin uses GPU acceleration for the stabilization warp. Make sure your system's GPU drivers are up to date for best performance. On macOS, both Apple Silicon and Intel GPUs are supported.
+
+<Tip>
+  When working with high-resolution footage (4K and above), enable GPU rendering in Premiere Pro under **File → Project Settings → General → Renderer** and choose **GPU Acceleration** for the best performance.
+</Tip>
+
+## Troubleshooting
+
+- If the effect does not appear in the Effects panel, confirm the plugin file is in the correct MediaCore directory and that you restarted the Adobe app.
+- On macOS, make sure you placed `Gyroflow.plugin` (the extracted bundle), not the zip file, in the plug-ins folder.
+- If the preview shows a black frame after loading the project file, check that the path stored in the `.gyroflow` file still points to the correct source video.
+
+See also: [Plugins overview](/plugins/overview) · [DaVinci Resolve plugin](/plugins/davinci-resolve) · [Final Cut Pro plugin](/plugins/final-cut-pro)

@@ -1,0 +1,164 @@
+---
+title: "Synchronization"
+description: "Aligning gyro data to video using auto-sync or manual offset"
+---
+
+Synchronization is the process of finding the exact time offset between the gyroscope timestamps and the video frames. Even when a camera records gyro data internally, the gyro clock and the video clock can differ by tens or hundreds of milliseconds. Gyroflow must know this offset precisely to produce good stabilization.
+
+<Note>
+Cameras that embed fully accurate timestamps in their metadata — such as modern GoPro Hero models, Sony cameras with full metadata support, and DJI cameras — often do not need synchronization. Gyroflow detects this automatically and closes the Synchronization panel by default for those files.
+</Note>
+
+---
+
+## How synchronization works
+
+Gyroflow uses **optical flow** to estimate how the camera moved between consecutive video frames. It then searches for the gyro offset that makes the gyro-derived motion best match the video-derived motion.
+
+The process:
+
+1. Gyroflow decodes short segments of video at the selected sync points.
+2. Optical flow tracks feature points between consecutive frames to measure apparent camera rotation.
+3. The `PoseEstimator` compares those rotations to the gyro data at various candidate offsets within the search window.
+4. The offset with the lowest residual error is recorded as the sync result for that point.
+
+Per-frame offsets are stored in the project and interpolated between sync points at render time.
+
+---
+
+## When synchronization is not needed
+
+Gyroflow shows an info message in the Synchronization panel when it detects that the loaded file uses already-synced motion data:
+
+> "This file uses synced motion data, additional sync points are not needed and can make the output look worse."
+
+This applies to:
+- GoPro files (Hero 5 and later) — gyro timestamps are locked to video frames
+- Sony cameras with full metadata support (a7 IV, FX3, FX6, etc.)
+- DJI files where the gyro stream is frame-aligned
+- Any source where `hasAccurateTimestamps` is true
+
+For these files, leave the offsets empty or at zero.
+
+---
+
+## Auto sync
+
+Click **Auto sync** to let Gyroflow find the offset automatically. Gyroflow places sync point positions evenly across the trim range (or uses a custom pattern if configured) and analyzes each one.
+
+<Steps>
+  <Step title="Set a rough gyro offset (optional)">
+    If you know approximately how far off the gyro timestamps are — for example, because you are using an external logger mounted after recording started — enter that value in the **Rough gyro offset** field (in seconds). This narrows the search and speeds up analysis.
+
+    Enable **Analyze both positive and negative offset** if you are unsure of the sign.
+  </Step>
+  <Step title="Configure sync points">
+    Set **Max sync points** to the number of analysis segments you want. Five is the default and works well for most clips. Longer clips with variable camera motion benefit from more sync points (seven to ten).
+  </Step>
+  <Step title="Run auto sync">
+    Click **Auto sync**. Gyroflow decodes the required frames, runs optical flow, and writes one offset value per sync point onto the timeline. The status bar shows progress.
+  </Step>
+  <Step title="Check the result">
+    Look at the gyro chart. The smoothed quaternion curves should align well with the raw quaternion peaks. Play the video with stabilization enabled and watch for jitter or warping, which can indicate a bad sync.
+  </Step>
+</Steps>
+
+---
+
+## Sync parameters
+
+### Rough gyro offset (`initial_offset`)
+
+The starting estimate for the search, in seconds. The auto-sync algorithm searches within ±`search_size` seconds around this value.
+
+### Sync search size (`search_size`)
+
+How far from the rough offset the algorithm searches, in seconds. Default is 5 s. Increase this if you have no idea of the offset, or if the rough offset might be wrong by more than 5 s. Larger values significantly increase analysis time.
+
+### Max sync points (`max_sync_points`)
+
+The number of segments to analyze. More points improve accuracy for clips where the offset drifts slightly over time, but each point adds processing time. Range: 1–500, default: 5.
+
+### Time to analyze per sync point (`time_per_syncpoint`)
+
+How many seconds of video each sync point covers. Default is 1 s. Increase this for clips with little motion where optical flow needs more time to accumulate enough signal.
+
+---
+
+## Advanced options
+
+<AccordionGroup>
+  <Accordion title="Processing resolution">
+    The resolution at which optical flow frames are decoded and analyzed. Lower resolutions are faster but may miss fine motion detail. Options: Full, 4k, 1080p, 720p (default), 480p.
+
+    This setting also applies to preview rendering in the render queue.
+  </Accordion>
+  <Accordion title="Analyze every n-th frame">
+    Only analyze every nth video frame during optical flow. Set this higher than 1 to speed up sync on high-frame-rate clips (120 fps, 240 fps) where adjacent frames contain nearly identical information.
+  </Accordion>
+  <Accordion title="Optical flow method">
+    Algorithm used to track feature points between frames:
+
+    - **OpenCV (DIS)** — Dense Inverse Search, fastest, good default
+    - **OpenCV (PyrLK)** — Pyramid Lucas-Kanade, slightly slower, sometimes more accurate
+    - **AKAZE** — Feature-based keypoint matching, significantly slower but can handle difficult footage where DIS fails
+  </Accordion>
+  <Accordion title="Offset method">
+    Algorithm used to find the best gyro-to-video offset from the optical flow data:
+
+    - **Essential matrix** — calculates the camera rotation from optical flow, then matches it to gyro data
+    - **Visual features** — undistorts optical flow points using candidate offsets and finds the offset where visual motion is minimized
+    - **rs-sync** (default) — rolling shutter aware synchronization. Requires an accurate rolling shutter value (`frame_readout_time`) to be set first
+  </Accordion>
+  <Accordion title="Pose method">
+    Sub-algorithm used to estimate camera rotation from optical flow pairs. Options: `findEssentialMat` (default), `Almeida`, `EightPoint`, `findHomography`.
+  </Accordion>
+  <Accordion title="Low-pass filter for sync">
+    A low-pass filter (in Hz) applied to the optical-flow-derived gyro signal before offset searching. This can help on footage with high-frequency vibrations that confuse the pose estimator.
+  </Accordion>
+  <Accordion title="Show detected features / Show optical flow">
+    Draws the tracked keypoints and flow vectors on the video preview during sync. Useful for verifying that optical flow is working correctly. Disable these when they are not needed to reduce preview overhead.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Manual offset adjustment
+
+If auto-sync produces an offset that is close but not quite right, you can fine-tune it manually:
+
+1. Right-click a sync point marker on the timeline.
+2. Select **Set offset** and type the corrected value in milliseconds.
+3. Alternatively, drag the sync point marker left or right on the timeline.
+
+You can also type a value directly into the gyro chart header. The offset is always shown as a millisecond value (positive = gyro is ahead of video, negative = gyro is behind).
+
+---
+
+## Per-frame offsets
+
+Each sync point stores its own offset. Between sync points, Gyroflow interpolates linearly. This handles cases where the gyro and video clocks drift relative to each other across the duration of the clip — common with cheaper action cameras or external loggers.
+
+To add more sync points for a specific region: press `A` at the playhead position while watching the timeline. Each sync point is analyzed independently.
+
+---
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="The stabilized video is still shaky after auto-sync">
+    - Check whether the lens profile is loaded. Without a lens profile, the pose estimator cannot accurately undistort optical flow points, which degrades sync accuracy. A warning appears if you run sync without a lens profile.
+    - Try increasing the **Sync search size** if the offset could be farther off than expected.
+    - Try a different **Optical flow method** — AKAZE can succeed where DIS fails on footage with few texture features.
+    - If you are using the **rs-sync** offset method, verify that `frame_readout_time` is set correctly.
+  </Accordion>
+  <Accordion title="The result flips between large positive and negative values">
+    The sync algorithm may be matching the wrong peak. Enable **Analyze both positive and negative offset** and set a narrower rough offset to constrain the search.
+  </Accordion>
+  <Accordion title="Sync takes a very long time">
+    Reduce **Processing resolution** to 720p or 480p. Reduce **Time to analyze per sync point**. Switch to the **OpenCV (DIS)** optical flow method if you are using AKAZE.
+  </Accordion>
+  <Accordion title="Sync looks perfect at the start but drifts toward the end">
+    Increase **Max sync points** so Gyroflow places more analysis segments across the clip. The additional per-frame offsets will better capture the drift.
+  </Accordion>
+</AccordionGroup>

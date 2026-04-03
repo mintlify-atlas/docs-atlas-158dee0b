@@ -1,0 +1,99 @@
+---
+title: "DaVinci Resolve plugin"
+description: "Using the Gyroflow OpenFX plugin in DaVinci Resolve"
+---
+
+The Gyroflow OpenFX plugin lets you apply gyroscope-based stabilization to your clips directly inside DaVinci Resolve. Stabilization is computed at render time from a `.gyroflow` project file you create in the Gyroflow app — no intermediate transcoded file is required.
+
+- **Plugin type:** OpenFX (`.ofx.bundle`)
+- **Source:** [github.com/gyroflow/gyroflow-plugins](https://github.com/gyroflow/gyroflow-plugins)
+- **Supported platforms:** Windows, macOS, Linux
+
+## Installation
+
+### Option 1: install from within Gyroflow
+
+Open the Gyroflow app and go to **Menu → Video editor plugins**. The app detects whether DaVinci Resolve is installed and shows the current plugin version. Click **Install / Update** to download and install the latest release automatically.
+
+### Option 2: install manually
+
+<Steps>
+  <Step title="Download the plugin">
+    Go to the [gyroflow-plugins releases page](https://github.com/gyroflow/gyroflow-plugins/releases) and download the appropriate archive for your platform:
+
+    - **Windows:** `Gyroflow-OpenFX-windows.zip`
+    - **macOS:** `Gyroflow-OpenFX-macos.zip`
+    - **Linux:** check the releases page for a Linux build
+  </Step>
+  <Step title="Extract and copy to the OFX plugins directory">
+    Extract the archive and copy `Gyroflow.ofx.bundle` to the OFX plugins directory for your platform:
+
+    | Platform | Path |
+    |----------|------|
+    | Windows | `C:\Program Files\Common Files\OFX\Plugins\` |
+    | macOS | `/Library/OFX/Plugins/` |
+
+    Administrator or root privileges may be required.
+  </Step>
+  <Step title="Restart DaVinci Resolve">
+    If DaVinci Resolve was open during installation, restart it so it picks up the new plugin.
+  </Step>
+</Steps>
+
+## Workflow
+
+<Steps>
+  <Step title="Stabilize in the Gyroflow app">
+    Open your footage in the Gyroflow app, load or sync the gyro data, tune your stabilization parameters (smoothness, horizon levelling, zoom, etc.), and save the project as a `.gyroflow` file. Keep the original video file in place — the plugin will reference it by path.
+  </Step>
+  <Step title="Import the original footage into DaVinci Resolve">
+    Import the same original, unstabilized video file into your DaVinci Resolve media pool. Do not import the `.gyroflow` file itself.
+  </Step>
+  <Step title="Place the clip on the timeline">
+    Add the clip to a timeline in the Cut, Edit, or Color page as you normally would.
+  </Step>
+  <Step title="Apply the Gyroflow OpenFX effect">
+    Open the **Effects Library** panel, expand **OpenFX**, and find **Gyroflow Stabilizer**. Drag it onto your clip, or select the clip and double-click the effect to apply it.
+  </Step>
+  <Step title="Point the effect to your .gyroflow project file">
+    In the Inspector or OpenFX panel for the clip, find the **Project file** parameter. Click the folder icon and browse to your `.gyroflow` file. The plugin will load all stabilization data immediately.
+  </Step>
+  <Step title="Render">
+    Render your timeline as usual. DaVinci Resolve applies the Gyroflow stabilization warp during rendering. The output is fully stabilized with no intermediate file.
+  </Step>
+</Steps>
+
+## Plugin parameters
+
+Once the project file is loaded you can fine-tune the following parameters directly in DaVinci Resolve without going back to the Gyroflow app:
+
+| Parameter | Description |
+|-----------|-------------|
+| **Project file** | Path to the `.gyroflow` project file |
+| **Smoothness** | Override the smoothing amount |
+| **Lens correction** | Scale the lens undistortion strength |
+| **Zoom** | Override the adaptive zoom level |
+| **Stabilization speed** | Time-stretch the motion smoothing |
+| **Input rotation** | Apply an additional rotation to the input |
+
+<Note>
+  Changes made to parameters in DaVinci Resolve do not write back to the `.gyroflow` file. To change the core sync or calibration, edit the project in the Gyroflow app and save it; DaVinci Resolve will pick up the changes on the next render.
+</Note>
+
+## Tips
+
+**Source file path:** the `.gyroflow` project file stores the path to your original video. If you move the video after saving the project, update the path inside the Gyroflow app (or edit the JSON manually) before using the plugin.
+
+**GPU rendering:** DaVinci Resolve processes OpenFX plugins on the GPU. The Gyroflow plugin uses GPU acceleration for the warp transform, so render times are fast even on high-resolution footage.
+
+**VEGAS Pro:** the same OpenFX plugin also works in VEGAS Pro. Install it to the same OFX plugins directory on Windows.
+
+**DaVinci Resolve Free vs. Studio:** OpenFX plugins require DaVinci Resolve Studio for GPU-accelerated processing. The free version of DaVinci Resolve may run the plugin on the CPU.
+
+## Troubleshooting
+
+- If the effect does not appear in the Effects Library, confirm the bundle is in the correct OFX plugins directory and that Resolve was restarted after installation.
+- If the plugin loads but shows no stabilization, check that the **Project file** path is correct and points to a valid `.gyroflow` file.
+- On macOS, the app sandbox may prompt for permission when copying files to `/Library/OFX/Plugins/`. Grant permission when asked, or use the Gyroflow app's built-in plugin installer which handles this automatically.
+
+See also: [Plugins overview](/plugins/overview) · [Adobe plugin](/plugins/adobe-premiere) · [Final Cut Pro plugin](/plugins/final-cut-pro)

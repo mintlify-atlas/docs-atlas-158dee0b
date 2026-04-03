@@ -1,0 +1,53 @@
+---
+title: "Introduction"
+description: "What Gyroflow is and how it works"
+---
+
+Gyroflow is a free, open-source application that stabilizes video footage using motion data from a gyroscope — and optionally an accelerometer. Modern cameras record this data internally (GoPro, Sony, Insta360, DJI, and others), and Gyroflow uses it to apply frame-accurate stabilization with no quality loss. It can also read gyro data from an external source such as a Betaflight flight controller blackbox log.
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Download and install Gyroflow on Windows, macOS, Linux, Android, or iOS.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Stabilize your first video in minutes with a step-by-step walkthrough.
+  </Card>
+  <Card title="Supported cameras" icon="camera" href="/cameras/supported-cameras">
+    Check if your GoPro, Sony, Insta360, DJI, or other camera is supported.
+  </Card>
+  <Card title="Video editor plugins" icon="film" href="/plugins/overview">
+    Apply stabilization non-destructively inside DaVinci Resolve, Premiere Pro, and Final Cut Pro.
+  </Card>
+</CardGroup>
+
+## Core technology
+
+Gyroflow performs all stabilization math and rendering on the GPU. Every algorithm is fully multi-threaded, and the preview updates in real time as you adjust parameters. Supported GPU APIs include DirectX, OpenGL, Metal, and Vulkan (via wgpu) as well as OpenCL for compute. A parallelized CPU fallback is always available.
+
+Key capabilities:
+
+- **Rolling shutter correction** — compensates for the row-by-row exposure of CMOS sensors
+- **Adaptive zoom** — dynamically crops the frame to keep output borders clean
+- **Horizon lock** — independently levels the horizon while allowing other motion
+- **10-bit and HDR support** — works directly on YUV data up to 16-bit 4:4:4:4 and 32-bit float for OpenEXR
+- **Keyframes** — animate any stabilization parameter over time
+- **Render queue** — batch-process multiple clips with GPU-accelerated H.264 and H.265 output
+- **Image sequences** — supports PNG, OpenEXR, and CinemaDNG inputs
+
+## Key use cases
+
+**FPV drones** — Gyroflow has first-class support for Betaflight blackbox logs (`.bfl`, `.bbl`, `.csv`), making it the standard stabilization tool in the FPV community. Attach a lightweight flight controller or use any of the [supported external gyro sources](/cameras/external-gyro-sources).
+
+**Action cameras** — GoPro HERO 5 and later, Insta360 OneR/OneRS/GO series, and DJI Action cameras all embed gyro data directly in the video file. Gyroflow detects and uses this automatically, including GoPro footage shot with Hypersmooth enabled.
+
+**Sony cameras** — Full Sony metadata is supported, including recording parameters, automatic lens detection, and combined IBIS + OIS + EIS handling. You can keep in-body stabilization active in camera and still apply Gyroflow on top.
+
+**Handheld and cinema cameras** — Canon (C50, C80, C400, R6 Mk3, R5 Mk2), Blackmagic RAW, RED RAW, and Freefly Ember are all supported. Lens profiles are updated automatically from the cloud database.
+
+## How it differs from in-camera stabilization
+
+In-camera electronic image stabilization (EIS) applies a fixed crop and a simple warp computed in real time on limited hardware. Gyroflow runs offline with full access to the entire clip, uses more accurate smoothing algorithms, and operates without a fixed crop commitment — the zoom level is a parameter you control. It also corrects rolling shutter, which most in-camera EIS systems do not address.
+
+## The gyroflow-core library
+
+The stabilization engine is a standalone Rust library (`gyroflow-core`) with no dependency on Qt, ffmpeg, or OpenCV. This library powers both the desktop application and the [video editor plugins](/plugins/overview), which apply stabilization directly inside DaVinci Resolve, Adobe Premiere/After Effects, and Final Cut Pro without transcoding. Developers can use `gyroflow-core` to build their own integrations.
